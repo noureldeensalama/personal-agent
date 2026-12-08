@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Personal Agent</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A2440"/>
+      <stop offset="1" stop-color="#0B1020"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="0.36" cy="0.32" r="0.78">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="0.35" stop-color="#2DD4BF"/>
+      <stop offset="0.72" stop-color="#6D7CF0"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shine" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#tile)"/>
+  <rect x="101" y="101" width="822" height="822" rx="185" fill="none" stroke="#2F3B5C" stroke-width="2"/>
+  <circle cx="512" cy="560" r="330" fill="url(#glow)"/>
+  <circle cx="512" cy="512" r="236" fill="url(#orb)"/>
+  <ellipse cx="438" cy="420" rx="96" ry="66" fill="url(#shine)"/>
+</svg>
