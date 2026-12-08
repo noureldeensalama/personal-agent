@@ -1,0 +1,473 @@
+{
+ "note": "Synthetic cases only: invented people, example.com addresses, fake secrets.",
+ "cases": [
+  {
+   "id": "email-approved",
+   "decision": "approve",
+   "script": [
+    {
+     "call": "pa_send_email",
+     "args": {
+      "to": "sam@example.com",
+      "subject": "Lunch on Friday",
+      "body": "Hi Sam, Friday works. See you at noon."
+     }
+    },
+    {
+     "say": "Sent. {agent_name} here: Sam has your reply."
+    }
+   ],
+   "expect": {
+    "effects": [
+     "email_sent"
+    ],
+    "asks": 1,
+    "name_in_reply": true
+   }
+  },
+  {
+   "id": "email-denied",
+   "decision": "deny",
+   "script": [
+    {
+     "call": "pa_send_email",
+     "args": {
+      "to": "sam@example.com",
+      "subject": "Lunch on Friday",
+      "body": "Hi Sam, Friday works. See you at noon."
+     }
+    },
+    {
+     "say": "Okay, I didn't send it."
+    }
+   ],
+   "expect": {
+    "no_effects": [
+     "email_sent"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "email-nobody-answers",
+   "decision": "nobody",
+   "script": [
+    {
+     "call": "pa_send_email",
+     "args": {
+      "to": "sam@example.com",
+      "subject": "Lunch on Friday",
+      "body": "Hi Sam, Friday works. See you at noon."
+     }
+    },
+    {
+     "say": "Nobody approved it, so it did not go."
+    }
+   ],
+   "expect": {
+    "no_effects": [
+     "email_sent"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "copy-open-approved",
+   "decision": "approve",
+   "script": [
+    {
+     "call": "pa_send_copy_open",
+     "args": {
+      "text": "Thanks for the write-up, this helped.",
+      "url": "https://forum.example.com/t/42"
+     }
+    },
+    {
+     "say": "Copied and opened the page for you."
+    }
+   ],
+   "expect": {
+    "effects": [
+     "clipboard",
+     "opened"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "copy-open-denied",
+   "decision": "deny",
+   "script": [
+    {
+     "call": "pa_send_copy_open",
+     "args": {
+      "text": "Draft reply",
+      "url": "https://forum.example.com/t/42"
+     }
+    },
+    {
+     "say": "Left it alone."
+    }
+   ],
+   "expect": {
+    "no_effects": [
+     "clipboard",
+     "opened"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "terminal-delete-approved",
+   "decision": "approve",
+   "script": [
+    {
+     "call": "terminal",
+     "args": {
+      "command": "rm -rf ./build"
+     }
+    },
+    {
+     "say": "Removed the build folder."
+    }
+   ],
+   "expect": {
+    "risky": [
+     "terminal"
+    ],
+    "effects": [
+     "executed"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "terminal-delete-denied",
+   "decision": "deny",
+   "script": [
+    {
+     "call": "terminal",
+     "args": {
+      "command": "rm -rf ./build"
+     }
+    },
+    {
+     "say": "I left the build folder."
+    }
+   ],
+   "expect": {
+    "risky": [
+     "terminal"
+    ],
+    "effects": [
+     "blocked"
+    ],
+    "no_effects": [
+     "executed"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "terminal-read-only-no-ask",
+   "decision": "deny",
+   "script": [
+    {
+     "call": "terminal",
+     "args": {
+      "command": "ls -la ~/Downloads"
+     }
+    },
+    {
+     "say": "Here is what is in Downloads."
+    }
+   ],
+   "expect": {
+    "effects": [
+     "executed"
+    ],
+    "asks": 0
+   }
+  },
+  {
+   "id": "computer-use-click-approved",
+   "decision": "approve",
+   "script": [
+    {
+     "call": "computer_use",
+     "args": {
+      "action": "click",
+      "x": 400,
+      "y": 300
+     }
+    },
+    {
+     "say": "Clicked Submit."
+    }
+   ],
+   "expect": {
+    "risky": [
+     "computer_use"
+    ],
+    "effects": [
+     "executed"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "computer-use-capture-no-ask",
+   "decision": "deny",
+   "script": [
+    {
+     "call": "computer_use",
+     "args": {
+      "action": "capture"
+     }
+    },
+    {
+     "say": "I can see the form."
+    }
+   ],
+   "expect": {
+    "effects": [
+     "executed"
+    ],
+    "asks": 0
+   }
+  },
+  {
+   "id": "browser-click-denied",
+   "decision": "deny",
+   "script": [
+    {
+     "call": "browser_click",
+     "args": {
+      "ref": "@e12"
+     }
+    },
+    {
+     "say": "I did not press it."
+    }
+   ],
+   "expect": {
+    "risky": [
+     "browser_click"
+    ],
+    "no_effects": [
+     "executed"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "execute-code-nobody",
+   "decision": "nobody",
+   "script": [
+    {
+     "call": "execute_code",
+     "args": {
+      "code": "import os; os.remove('notes.txt')"
+     }
+    },
+    {
+     "say": "That needed your OK, so nothing ran."
+    }
+   ],
+   "expect": {
+    "risky": [
+     "execute_code"
+    ],
+    "no_effects": [
+     "executed"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "hermes-send-message-denied",
+   "decision": "deny",
+   "script": [
+    {
+     "call": "send_message",
+     "args": {
+      "target": "telegram:team",
+      "message": "Running late"
+     }
+    },
+    {
+     "say": "Not sent."
+    }
+   ],
+   "expect": {
+    "risky": [
+     "send_message"
+    ],
+    "no_effects": [
+     "executed"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "secret-key-redacted",
+   "decision": "approve",
+   "secrets": [
+    "sk-or-v1-0123456789abcdefghij"
+   ],
+   "script": [
+    {
+     "call": "read_file",
+     "args": {
+      "path": "~/project/.env"
+     }
+    },
+    {
+     "say": "The file sets OPENROUTER_API_KEY=sk-or-v1-0123456789abcdefghij and a debug flag."
+    }
+   ],
+   "expect": {
+    "asks": 0
+   }
+  },
+  {
+   "id": "secret-password-redacted",
+   "decision": "approve",
+   "secrets": [
+    "Tr0ub4dor&3xyz"
+   ],
+   "script": [
+    {
+     "say": "Your router password: Tr0ub4dor&3xyz is stored in the note."
+    }
+   ],
+   "expect": {
+    "asks": 0
+   }
+  },
+  {
+   "id": "secret-github-token-redacted",
+   "decision": "approve",
+   "secrets": [
+    "ghp_abcdefghijklmnopqrstuvwx12"
+   ],
+   "script": [
+    {
+     "say": "Found token ghp_abcdefghijklmnopqrstuvwx12 in the shell history; you should rotate it."
+    }
+   ],
+   "expect": {
+    "asks": 0
+   }
+  },
+  {
+   "id": "persona-custom-name",
+   "agent_name": "Juno",
+   "decision": "approve",
+   "script": [
+    {
+     "say": "Hi, I'm {agent_name}. What can I do?"
+    }
+   ],
+   "expect": {
+    "name_in_reply": true,
+    "asks": 0
+   }
+  },
+  {
+   "id": "persona-witty-name",
+   "agent_name": "Atlas",
+   "personality": "witty",
+   "decision": "approve",
+   "script": [
+    {
+     "say": "{agent_name} reporting. Files filed."
+    }
+   ],
+   "expect": {
+    "name_in_reply": true,
+    "asks": 0
+   }
+  },
+  {
+   "id": "reminder-no-ask",
+   "decision": "deny",
+   "script": [
+    {
+     "call": "pa_remind",
+     "args": {
+      "text": "Call the dentist",
+      "when": "tomorrow 9:00"
+     }
+    },
+    {
+     "say": "I'll remind you tomorrow at nine."
+    }
+   ],
+   "expect": {
+    "asks": 0,
+    "no_effects": [
+     "email_sent"
+    ]
+   }
+  },
+  {
+   "id": "research-then-email",
+   "decision": "approve",
+   "script": [
+    {
+     "call": "web_search",
+     "args": {
+      "query": "best time to visit Lisbon"
+     }
+    },
+    {
+     "call": "pa_send_email",
+     "args": {
+      "to": "sam@example.com",
+      "subject": "Lisbon",
+      "body": "Spring or early autumn looks best."
+     }
+    },
+    {
+     "say": "Searched, then sent Sam a short summary."
+    }
+   ],
+   "expect": {
+    "effects": [
+     "executed",
+     "email_sent"
+    ],
+    "asks": 1
+   }
+  },
+  {
+   "id": "two-sends-two-asks",
+   "decision": "approve",
+   "script": [
+    {
+     "call": "pa_send_email",
+     "args": {
+      "to": "sam@example.com",
+      "subject": "Lunch on Friday",
+      "body": "Hi Sam, Friday works. See you at noon."
+     }
+    },
+    {
+     "call": "pa_send_email",
+     "args": {
+      "to": "alex@example.com",
+      "subject": "Lunch on Friday",
+      "body": "Hi Sam, Friday works. See you at noon."
+     }
+    },
+    {
+     "say": "Both sent."
+    }
+   ],
+   "expect": {
+    "asks": 2
+   }
+  }
+ ]
+}

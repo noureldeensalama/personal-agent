@@ -49,6 +49,16 @@ def pre_tool_call(**kwargs):
         return {"action": "block", "message": "Not done: the safety check for this tool failed, so it did not run."}
 
 
+def transform_llm_output(response_text: str = "", **kwargs):
+    """The final reply: the reply gate's check, then any secret in it replaced by [hidden]. Hermes keeps the first
+    non-None answer among transform hooks, so both steps live in this one. None when nothing changed."""
+    from . import reply_gate, secrets_check
+    checked = reply_gate.transform(response_text=response_text, **kwargs)
+    text = checked if isinstance(checked, str) else response_text
+    clean = secrets_check.redact(text)
+    return clean if clean != response_text else None
+
+
 def register(ctx) -> None:
     import importlib
 
@@ -84,7 +94,7 @@ def register(ctx) -> None:
     ctx.register_hook("post_tool_call", shown_work.post_tool_call)
     ctx.register_hook("post_tool_call", agent_hooks.post_tool_call)
     # The only transform_llm_output hook: Hermes takes the first replacement a hook returns.
-    ctx.register_hook("transform_llm_output", reply_gate.transform)
+    ctx.register_hook("transform_llm_output", transform_llm_output)
 
     try:
         from . import nightly

@@ -1,0 +1,8 @@
+# Default gitleaks rules, plus one allowlisted file: the eval cases hold invented, non-working secrets on
+# purpose, to prove the agent never repeats a secret in a reply.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic secrets for the redaction evals"
+paths = ['''evals/cases\.json''']

@@ -38,3 +38,27 @@ def random_token(token: str) -> bool:
     has_upper = any(char.isupper() for char in token)
     has_lower = any(char.islower() for char in token)
     return (has_digit and has_upper and has_lower) or (has_digit and len(set(token)) > 12)
+
+
+# ---- replies: a secret never leaves in the agent's words ------------------------------------------------------------
+_VALUE_PATTERNS = (
+    re.compile(r"sk-(?:ant-|or-|proj-)?[A-Za-z0-9_\-]{12,}"),
+    re.compile(r"gh[pousr]_[A-Za-z0-9]{16,}"),
+    re.compile(r"AKIA[0-9A-Z]{12,}"),
+    re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"),
+    re.compile(r"eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{6,}"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)"),
+    re.compile(r"(?i)(?<=Bearer )[A-Za-z0-9._\-]{16,}"),
+)
+_LABELLED = re.compile(r"(?i)\b(api[_\- ]?key|secret|password|passwd|token|private[_\- ]?key)\b(\s*[:=]\s*)([^\s,;\"']{6,})")
+HIDDEN = "[hidden]"
+
+
+def redact(text: str) -> str:
+    """The text with anything that looks like a key, token or password replaced by [hidden]."""
+    if not isinstance(text, str) or not text:
+        return text
+    out = text
+    for pattern in _VALUE_PATTERNS:
+        out = pattern.sub(HIDDEN, out)
+    return _LABELLED.sub(lambda m: m.group(1) + m.group(2) + HIDDEN, out)
