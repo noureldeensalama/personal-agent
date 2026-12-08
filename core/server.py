@@ -54,7 +54,19 @@ from hermes_link import HermesError, HermesLink, LaunchSpec  # noqa: E402
 PORT = int(os.environ.get("PA_CORE_PORT", "47810"))
 REPLY_FRAME_S = 0.1            # app_reply at most ten times a second while a reply streams
 APPROVED_COMMAND_S = 120.0     # a command the person just approved through our gate is not asked twice
-LOCAL_KINDS = {"desktop", "plugin", "cli"}
+LOCAL_KINDS = {"desktop", "plugin", "wake"}       # local token, loopback only
+DEVICE_KINDS = {"phone", "node"}                   # their own device token, fixed when they paired
+# What each kind of client may send. Only a person's own screens (desktop, phone) may approve, chat or read the
+# app document; the plugin may only ask the gate; the wake daemon may only say it heard the wake word.
+ALLOWED = {
+    "desktop": None,                                 # everything
+    "phone": {"app_state", "app_get", "app_do", "app_seen", "app_clear", "turn.submit", "voice.turn", "approve",
+              "cancel", "stop_all", "emergency_stop", "new_session", "agents", "ping"},
+    "plugin": {"approval.ask", "ping"},
+    "wake": {"wake.detected", "ping"},
+    "node": {"node.hello", "node.result", "ping"},
+}
+LISTENERS = {"desktop", "phone"}                   # who receives broadcasts
 
 log = logging.getLogger("pa.core")
 
@@ -305,7 +317,7 @@ class Core:
             app_state.touch("strip")
         data = json.dumps(frame, ensure_ascii=False)
         for ws, info in list(self.clients.items()):
-            if ws is exclude or info.get("kind") == "plugin":
+            if ws is exclude or info.get("kind") not in LISTENERS:
                 continue
             with contextlib.suppress(Exception):
                 await ws.send(data)
@@ -327,6 +339,7 @@ class Core:
                 await ws.close(code=1008, reason="That pairing code is wrong or expired")
                 return None
             name, device_token = paired
+            client_auth.set_kind(name, "node" if hello.get("client") == "node" else "phone")
             await ws.send(json.dumps({"role": "system", "content": "paired", "token": device_token,
                                       "name": name, "agent_name": settings.agent_name()}))
             await self.broadcast({"role": "setup", "op": "paired", "name": name})
@@ -341,7 +354,7 @@ class Core:
         if name == "local" and kind not in LOCAL_KINDS:
             kind = "desktop"
         if name != "local":
-            kind = "phone"
+            kind = client_auth.kind_of(name)          # fixed at pairing: a device cannot claim another kind
         await ws.send(json.dumps({"role": "system", "content": "authed", "agent_name": settings.agent_name()}))
         return {"name": name, "kind": kind, "token": token if name != "local" else ""}
 
@@ -352,7 +365,7 @@ class Core:
         self.clients[ws] = info
         try:
             async for raw in ws:
-                if info["kind"] == "phone" and client_auth.who(info["token"], self.token,
+                if info["kind"] in DEVICE_KINDS and client_auth.who(info["token"], self.token,
                                                                client_auth.load(client_auth.clients_path())) is None:
                     await ws.close(code=1008, reason="Device removed")
                     break
@@ -379,6 +392,9 @@ class Core:
 
     async def _dispatch(self, ws, info: dict, msg: dict) -> None:
         cmd, mtype = msg.get("cmd"), msg.get("type")
+        allowed = ALLOWED.get(info["kind"], set())
+        if allowed is not None and (cmd or mtype) not in allowed:
+            return                                   # not this client's to send
         if cmd in ("app_state", "app_get", "app_do", "app_seen", "app_clear"):
             await app_state.handle(ws, msg)
         elif mtype == "turn.submit":
@@ -390,6 +406,8 @@ class Core:
         elif mtype == "voice.turn":
             import voice_turn
             await voice_turn.handle(self, ws, msg)
+        elif mtype == "wake.detected":
+            await self.broadcast({"role": "wake_detected", "phrase": str(msg.get("phrase") or ""), "at": time.time()})
         elif mtype == "approval.ask":
             if info["kind"] != "plugin":
                 return                               # only the plugin inside Hermes raises gate asks
@@ -474,7 +492,7 @@ def setup_logging() -> None:
     root = logging.getLogger()
     root.addHandler(handler)
     root.setLevel(logging.INFO)
-    if sys.stderr.isatty():
+    if sys.stderr is not None and sys.stderr.isatty():     # pythonw on Windows has no stderr
         root.addHandler(logging.StreamHandler())
 
 

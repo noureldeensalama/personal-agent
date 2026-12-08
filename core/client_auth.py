@@ -204,6 +204,39 @@ def remove(path: str, name: str) -> bool:
     return True
 
 
+# ---- device kinds: a phone (chat, approvals) or a node (a PC lending its hands); fixed when it pairs ----------------
+KINDS_FILE = "client-kinds.json"
+
+
+def _kinds_path() -> str:
+    from pa_paths import app_support
+    return os.path.join(app_support(), KINDS_FILE)
+
+
+def kind_of(name: str) -> str:
+    """The kind recorded when `name` paired; "phone" for devices paired before kinds were recorded."""
+    from pa_paths import read_json_state
+    try:
+        data = read_json_state(_kinds_path(), default={})
+    except Exception:  # noqa: BLE001
+        data = {}
+    kind = data.get(str(name)) if isinstance(data, dict) else None
+    return kind if kind in ("phone", "node") else "phone"
+
+
+def set_kind(name: str, kind: str) -> None:
+    from pa_paths import atomic_write_json, read_json_state
+    if kind not in ("phone", "node"):
+        raise ValueError(f"unknown device kind: {kind}")
+    try:
+        data = read_json_state(_kinds_path(), default={})
+    except Exception:  # noqa: BLE001
+        data = {}
+    data = data if isinstance(data, dict) else {}
+    data[str(name)] = kind
+    atomic_write_json(_kinds_path(), data, backup=False)
+
+
 # ---- one-time pairing codes ---------------------------------------------------------------------------------------
 def pairing_path() -> str:
     from pa_paths import app_support

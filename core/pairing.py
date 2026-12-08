@@ -11,6 +11,7 @@ connection still needs a device token.
 from __future__ import annotations
 
 import base64
+import secrets
 
 import client_auth
 import qr
@@ -24,6 +25,8 @@ async def open_pairing(core, name: str = "iphone") -> dict:
         host = client_auth.pair_host(host)
     except ValueError as exc:
         return {"error": str(exc)}
+    # Each pairing gets its own name, so pairing a second device never replaces the first one's token.
+    name = f"{name}-{secrets.token_hex(2)}"
     code = client_auth.new_pairing_code(name)
     link = client_auth.pair_link(host, client_auth.PAIR_PORT, code)
     core.pairing_open = True

@@ -141,3 +141,40 @@ def test_phone_style_approve_through_the_app_document(core):
         assert answer["approved"] is True
         c._loopback.close()
     asyncio.run(go())
+
+
+def test_only_a_persons_screens_can_approve(core):
+    """The plugin cannot approve its own ask, and a paired node can neither approve nor chat."""
+    import client_auth
+
+    async def go():
+        c = core.Core()
+        await c.listen()
+        plugin = await _client(core, kind="plugin", token=c.token)
+        await plugin.recv()
+        # a node pairs, then reconnects with its token
+        code = client_auth.new_pairing_code("windows-pc")
+        ws = await connect(f"ws://127.0.0.1:{core.PORT}")
+        await ws.recv()
+        await ws.send(json.dumps({"pair": code, "name": "windows-pc", "client": "node"}))
+        node_token = json.loads(await ws.recv())["token"]
+        assert client_auth.kind_of("windows-pc") == "node"
+        node = await _client(core, kind="phone", token=node_token)     # claims to be a phone: ignored
+        assert json.loads(await node.recv())["content"] == "authed"
+
+        ask = asyncio.ensure_future(plugin.send(json.dumps(
+            {"type": "approval.ask", "id": "q5", "kind": "send.email", "summary": "Email", "detail": "x"})))
+        await ask
+        for _ in range(50):
+            if c.gate.open_records():
+                break
+            await asyncio.sleep(0.02)
+        key = next(iter(c.gate.open_records()))
+        await plugin.send(json.dumps({"cmd": "approve", "key": key, "choice": "approve"}))
+        await node.send(json.dumps({"cmd": "approve", "key": key, "choice": "approve"}))
+        await node.send(json.dumps({"type": "turn.submit", "payload": {"text": "hi"}}))
+        await asyncio.sleep(0.3)
+        assert key in c.gate.open_records(), "nobody but the desktop or a phone may approve"
+        c.gate.deny_all()
+        c._loopback.close()
+    asyncio.run(go())

@@ -25,7 +25,17 @@ core -> {"role":"system","content":"authed","agent_name":"..."}     (or closes w
 
 Local clients (desktop, plugin) use the token the core writes at each start to
 `<app support>/run/ws-token` (mode 0600) and must come from loopback. A phone uses its own device
-token, issued once when it pairs. Main frames:
+token, issued once when it pairs. What each kind of client may send is fixed in `core/server.py`
+(`ALLOWED`): only the desktop and a paired phone may approve, chat or read the app document; the
+plugin may only ask the gate; the wake daemon may only report the wake word; a Windows node may
+only answer calls. A device's kind is recorded when it pairs, so a token cannot claim another kind.
+Every pairing gets its own device name, so pairing a second device never replaces the first.
+
+Known limit: the local token is a file readable by your user, so any program running as you can
+connect as the desktop. Personal Agent trusts your own user account, like every desktop app does;
+the agent's own terminal and code tools cannot do it silently, because those calls go through the gate.
+
+Main frames:
 
 | Frame | Direction | Meaning |
 |---|---|---|
