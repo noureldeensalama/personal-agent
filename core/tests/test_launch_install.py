@@ -44,7 +44,8 @@ def test_the_paths_are_declared_in_the_environment(tmp_path):
     env = payload["EnvironmentVariables"]
     assert env["PA_CWD"] == EXTERNAL_ROOT
     assert env["PA_APP_SUPPORT"] == APP_SUPPORT
-    assert env["HERMES_HOME"] == f"{HOME}/.personal-agent/hermes-home"
+    assert env["PA_HERMES_HOME"] == f"{HOME}/.personal-agent/hermes-home"
+    assert "HERMES_HOME" not in env      # never an inherited, machine-wide Hermes home
     assert env["PA_CORE_LAN"] == "1"
     assert payload["ThrottleInterval"] >= 5
     assert payload["StandardOutPath"] == f"{APP_SUPPORT}/logs/launch.log"
@@ -75,36 +76,39 @@ def test_a_missing_value_is_refused(tmp_path):
                               shim=SHIM, app_support=APP_SUPPORT)
 
 
-def test_the_shim_runs_the_published_snapshot_not_the_checkout(tmp_path):
+APP = f"{HOME}/.personal-agent/app"
+PY = f"{HOME}/.personal-agent/hermes/venv/bin/python"
+
+
+def test_the_shim_runs_the_installed_copy_not_the_checkout(tmp_path):
     destination = tmp_path / "launch" / "pa-launch.sh"
-    snapshot = f"{APP_SUPPORT}/runtime-code"
-    script = shim_renderer.render(str(destination), snapshot, f"{HOME}/.personal-agent/hermes/venv/bin/python",
-                                  APP_SUPPORT)
+    script = shim_renderer.render(str(destination), APP, PY, APP_SUPPORT, f"{HOME}/.personal-agent/hermes-home")
     text = destination.read_text(encoding="utf-8")
     assert script == text
-    assert snapshot in text and "start-agent.sh" in text and "exec " in text
+    assert APP in text and 'exec "$PY" "$APP/core/server.py"' in text
     assert "/Volumes/" not in text, "the agent must never exec from the workspace"
-    assert "core/server.py" in text
+    assert "unset HERMES_HOME" in text and "export PA_HERMES_HOME=" in text
     assert stat.S_IMODE(destination.stat().st_mode) == 0o700
     assert os.access(destination, os.X_OK)
 
 
 def test_the_shim_defaults_hermes_home_to_personal_agents_own(tmp_path):
     destination = tmp_path / "pa-launch.sh"
-    text = shim_renderer.render(str(destination), "/x/runtime-code", "/usr/bin/python3", "/x")
+    text = shim_renderer.render(str(destination), APP, "/usr/bin/python3", "/x")
     assert "/.personal-agent/hermes-home" in text and "/.hermes" not in text.replace("/hermes-home", "")
 
 
 @pytest.mark.skipif(not os.path.exists("/bin/zsh"), reason="zsh syntax check")
 def test_the_shim_is_valid_zsh(tmp_path):
     destination = tmp_path / "pa-launch.sh"
-    shim_renderer.render(str(destination), f"{APP_SUPPORT}/runtime-code", "/usr/bin/python3", str(tmp_path))
+    shim_renderer.render(str(destination), APP, "/usr/bin/python3", str(tmp_path))
     result = subprocess.run(["/bin/zsh", "-n", str(destination)], capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr
 
 
-def test_the_shim_fails_fast_when_the_snapshot_is_missing(tmp_path):
+def test_the_shim_fails_fast_when_the_copy_is_missing(tmp_path):
     destination = tmp_path / "pa-launch.sh"
-    shim_renderer.render(str(destination), f"{APP_SUPPORT}/runtime-code", "/x/venv/bin/python", str(tmp_path))
-    text = destination.read_text(encoding="utf-8")
-    assert "exit 1" in text and "run the installer again" in text
+    shim_renderer.render(str(destination), str(tmp_path / "nothing-here"), "/x/venv/bin/python", str(tmp_path))
+    result = subprocess.run(["/bin/zsh", str(destination)], capture_output=True, text=True, timeout=30,
+                            env={"PATH": "/usr/bin:/bin"})
+    assert result.returncode == 1

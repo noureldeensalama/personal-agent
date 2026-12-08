@@ -6,8 +6,10 @@ card on the desktop app and the paired phone and answers when the user taps Appr
 
 Wire protocol (one WebSocket connection per question)
 -----------------------------------------------------
-URL: env `PA_CORE_URL`, else `ws://127.0.0.1:47810`. When env `PA_CORE_TOKEN` is set it is sent as
-`Authorization: Bearer <token>` on the opening handshake (the loopback listener may ignore it).
+URL: env `PA_CORE_URL`, else `ws://127.0.0.1:47810`. The core authenticates every connection first: it sends
+`{"role": "system", "content": "authenticate"}`, the plugin answers `{"auth": <token>, "client": "plugin"}` with
+the loopback token the core writes at start to `<app_support>/run/ws-token` (env `PA_CORE_TOKEN` overrides), and
+the core answers `{"role": "system", "content": "authed"}`. Then:
 
 Plugin -> core, one text frame:
 
@@ -47,7 +49,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Callable, Optional
 
-from .identity import agent_name
+from .identity import agent_name, app_support
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +80,18 @@ def core_url() -> str:
     return (os.environ.get("PA_CORE_URL") or DEFAULT_URL).strip()
 
 
+def core_token() -> str:
+    """The core's loopback token: env `PA_CORE_TOKEN`, else the file the core writes at start (only this user can read it)."""
+    forced = os.environ.get("PA_CORE_TOKEN")
+    if forced:
+        return forced.strip()
+    try:
+        with open(os.path.join(app_support(), "run", "ws-token"), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        return ""
+
+
 def wait_seconds() -> float:
     try:
         value = float(os.environ.get("PA_APPROVAL_TIMEOUT_S") or DEFAULT_WAIT_S)
@@ -90,13 +104,18 @@ def _websocket_transport(frame: dict, connect_timeout: float, wait_timeout: floa
     """Send the question and wait for its answer on a synchronous WebSocket. Raises on any network failure."""
     from websockets.sync.client import connect   # Hermes depends on `websockets`; the sync client needs no event loop
 
-    headers = {}
-    token = os.environ.get("PA_CORE_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
+    token = core_token()
+    if not token:
+        return None                                  # no core running: nobody can approve
     deadline = time.monotonic() + wait_timeout
-    with connect(core_url(), open_timeout=connect_timeout, additional_headers=headers or None,
-                 max_size=2 ** 20) as socket:
+    with connect(core_url(), open_timeout=connect_timeout, max_size=2 ** 20) as socket:
+        hello = json.loads(socket.recv(timeout=connect_timeout))
+        if not (isinstance(hello, dict) and hello.get("content") == "authenticate"):
+            return None
+        socket.send(json.dumps({"auth": token, "client": "plugin"}))
+        authed = json.loads(socket.recv(timeout=connect_timeout))
+        if not (isinstance(authed, dict) and authed.get("content") == "authed"):
+            return None
         socket.send(json.dumps(frame))
         while True:
             left = deadline - time.monotonic()

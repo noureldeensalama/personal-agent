@@ -31,7 +31,7 @@ TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
     <key>PA_CWD</key><string>{root}</string>
     <key>PA_HOME</key><string>{pa_home}</string>
     <key>PA_APP_SUPPORT</key><string>{app_support}</string>
-    <key>HERMES_HOME</key><string>{hermes_home}</string>
+    <key>PA_HERMES_HOME</key><string>{hermes_home}</string>
     <!-- Also listen on this Mac's home Wi-Fi address for the phone app (net_listen.py): found and retried at run
          time, never 0.0.0.0 or a public address; loopback serves whether or not it binds. Every non-loopback peer
          needs its own device token (client_auth.py). -->

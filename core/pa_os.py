@@ -226,9 +226,9 @@ def pa_home() -> str:
 
 
 def hermes_home() -> str:
-    """The Hermes home the core's Hermes child runs with: HERMES_HOME when set, else <PA home>/hermes-home.
-    Never the machine-wide ~/.hermes."""
-    return os.environ.get("HERMES_HOME") or os.path.join(pa_home(), "hermes-home")
+    """The Hermes home the core's Hermes child runs with: PA_HERMES_HOME when set, else <PA home>/hermes-home.
+    Never the machine-wide ~/.hermes, and never an inherited HERMES_HOME, which may point at another install."""
+    return os.environ.get("PA_HERMES_HOME") or os.path.join(pa_home(), "hermes-home")
 
 
 @contextlib.contextmanager

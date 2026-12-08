@@ -36,7 +36,7 @@ READY_TIMEOUT_S = 90.0          # first start compiles bytecode and loads tools:
 RPC_TIMEOUT_S = 30.0
 STDOUT_LIMIT = 64 * 1024 * 1024  # a session history can be one very long line
 RESTART_BACKOFF_S = (1.0, 2.0, 5.0, 10.0, 30.0)
-SESSION_SOURCE = "personal-agent"
+SESSION_SOURCE = "pa"            # the plugin reads this to know a turn came from the app
 
 EventHandler = Callable[[str, str, dict], Awaitable[None]]           # (type, session_id, payload)
 RequestHandler = Callable[[str, dict], Awaitable[Optional[dict]]]    # (method, params) -> result or None

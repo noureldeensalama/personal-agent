@@ -106,12 +106,15 @@ class Core:
         self.token = local_token()
         self.clients: dict = {}          # ws -> {"name", "kind", "token"}
         self.turn: LiveTurn | None = None
-        self.approved_commands: dict[str, float] = {}
+        self.approved_details: list[tuple[float, str]] = []   # tool calls the person just approved
         self.gate = Gate(log_dir(), notify=self.broadcast)
         self.link = HermesLink(self.launch_spec, on_event=self.on_hermes_event, on_request=self.on_hermes_request)
         self._link_task: asyncio.Task | None = None
-        self._servers: list = []
+        self._loopback = None
+        self._lan = None
+        self._lan_host = ""
         self.started_at = time.time()
+        self.pairing_open = False
         self.wire_app_state()
 
     # ---- Hermes ---------------------------------------------------------------------------------------------------
@@ -178,9 +181,12 @@ class Core:
         if method != "approval":
             return None              # clarify / sudo / secret: not answerable from here in v0.1
         command = str(params.get("command") or "")
-        approved_at = self.approved_commands.pop(command, 0.0)
-        if command and time.time() - approved_at < APPROVED_COMMAND_S:
-            return {"choice": "once"}           # the person approved this exact command a moment ago
+        now = time.time()
+        self.approved_details = [(t, d) for t, d in self.approved_details if now - t < APPROVED_COMMAND_S]
+        for index, (_t, detail) in enumerate(self.approved_details):
+            if command and command.strip() and command.strip() in detail:
+                del self.approved_details[index]     # the person approved this exact call a moment ago
+                return {"choice": "once"}
         out = await self.gate.ask("command", params.get("description") or "Run a command that changes things",
                                   command, source=str(params.get("tool_name") or "terminal"))
         return {"choice": "once" if out["decision"] == "approve" else "deny"}
@@ -305,6 +311,16 @@ class Core:
         except Exception:  # noqa: BLE001 - garbage or silence: refused
             await ws.close(code=1008, reason="Authentication required")
             return None
+        if isinstance(hello, dict) and hello.get("pair"):
+            paired = client_auth.redeem(str(hello.get("pair")))
+            if paired is None:
+                await ws.close(code=1008, reason="That pairing code is wrong or expired")
+                return None
+            name, device_token = paired
+            await ws.send(json.dumps({"role": "system", "content": "paired", "token": device_token,
+                                      "name": name, "agent_name": settings.agent_name()}))
+            await self.broadcast({"role": "setup", "op": "paired", "name": name})
+            hello = {"auth": device_token, "client": "phone"}
         token = hello.get("auth") if isinstance(hello, dict) else None
         kind = str(hello.get("client") or "desktop") if isinstance(hello, dict) else ""
         name = client_auth.who(token, self.token, client_auth.load(client_auth.clients_path()))
@@ -365,12 +381,17 @@ class Core:
         elif mtype == "approval.ask":
             if info["kind"] != "plugin":
                 return                               # only the plugin inside Hermes raises gate asks
-            out = await self.gate.ask(str(msg.get("kind") or "send"), str(msg.get("summary") or ""),
-                                      str(msg.get("detail") or ""), source=str(msg.get("source") or ""),
-                                      risk=str(msg.get("risk") or "high"))
-            if out["decision"] == "approve" and msg.get("command"):
-                self.approved_commands[str(msg["command"])] = time.time()
-            await ws.send(json.dumps({"type": "approval.result", "id": msg.get("id"), **out}))
+            kind = str(msg.get("kind") or "send")
+            detail = str(msg.get("detail") or "")
+            out = await self.gate.ask(kind, str(msg.get("summary") or ""), detail,
+                                      source=str(msg.get("tool") or msg.get("source") or ""),
+                                      risk=str(msg.get("risk") or "high"),
+                                      timeout_s=float(msg.get("timeout_s") or 300))
+            approved = out["decision"] == "approve"
+            if approved and kind.startswith("tool."):
+                self.approved_details.append((time.time(), detail))
+            await ws.send(json.dumps({"type": "approval.answer", "id": msg.get("id"), "approved": approved,
+                                      "reason": out.get("reason") or out.get("by") or ""}))
         elif cmd == "approve":
             ok = self.gate.resolve(str(msg.get("key") or msg.get("id") or ""), str(msg.get("choice") or "deny"),
                                    by=info["name"])
@@ -393,16 +414,32 @@ class Core:
 
     # ---- listening ----------------------------------------------------------------------------------------------
     def lan_enabled(self) -> bool:
-        """Listen beyond loopback only once a phone is paired (or pairing is open)."""
-        return bool(client_auth.load(client_auth.clients_path())) or getattr(self, "pairing_open", False)
+        """Listen beyond loopback only once a phone is paired or pairing is open."""
+        return bool(client_auth.load(client_auth.clients_path())) or self.pairing_open
 
-    async def listen(self) -> None:
-        for server in self._servers:
-            server.close()
-        self._servers = []
-        host = "0.0.0.0" if self.lan_enabled() else "127.0.0.1"  # noqa: S104 - LAN peers are token-checked
-        self._servers.append(await serve(self.handler, host, PORT, max_size=16 * 1024 * 1024, ping_interval=20))
-        log.info("listening on %s:%d", host, PORT)
+    async def listen(self, lan_host: str = "") -> None:
+        """Loopback always (bound once); plus this computer's home-network address while a phone may connect.
+        Never 0.0.0.0. Changing the LAN listener leaves every open connection alone."""
+        opts = {"max_size": 16 * 1024 * 1024, "ping_interval": 20}
+        if self._loopback is None:
+            self._loopback = await serve(self.handler, "127.0.0.1", PORT, **opts)
+            log.info("listening on 127.0.0.1:%d", PORT)
+        want = ""
+        if self.lan_enabled():
+            try:
+                want = client_auth.pair_host(lan_host or client_auth.default_host())
+            except (ValueError, TypeError):
+                log.info("no home-network address to listen on")
+        if self._lan is not None and self._lan_host != want:
+            self._lan.close(close_connections=False)
+            self._lan, self._lan_host = None, ""
+        if want and self._lan is None:
+            try:
+                self._lan = await serve(self.handler, want, PORT, **opts)
+                self._lan_host = want
+                log.info("listening on %s:%d for the phone", want, PORT)
+            except OSError as exc:
+                log.warning("could not listen on %s:%d: %s", want, PORT, exc)
 
 
 def setup_logging() -> None:

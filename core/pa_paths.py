@@ -58,7 +58,7 @@ def pa_home() -> str:
 
 
 def hermes_home() -> str:
-    """The Hermes home of the core's Hermes child (HERMES_HOME, else <PA home>/hermes-home). Not created here."""
+    """The Hermes home of the core's Hermes child (PA_HERMES_HOME, else <PA home>/hermes-home). Not created here."""
     return _os_hermes_home()
 
 

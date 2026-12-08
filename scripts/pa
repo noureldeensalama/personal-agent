@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# pa: small control tool for Personal Agent.
+#
+#   pa start | stop | restart | status       the core (launch agent com.personalagent.core)
+#   pa logs                                   follow the core's log
+#   pa doctor                                 check the install and explain anything wrong
+#   pa voice install                          install the local voice pack (Kokoro, Piper, whisper.cpp)
+#   pa computer-use install                   install cua-driver for computer use (asks first)
+#   pa uninstall                              remove Personal Agent (keeps your Keychain items unless asked)
+set -euo pipefail
+
+PA_HOME="${PA_HOME:-$HOME/.personal-agent}"
+APP_SUPPORT="${PA_APP_SUPPORT:-$HOME/Library/Application Support/PersonalAgent}"
+LABEL="com.personalagent.core"
+PORT=47810
+DOMAIN="gui/$(id -u)"
+
+info() { python3 -c "import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$PA_HOME/install.json" "$1"; }
+need_install() { [ -f "$PA_HOME/install.json" ] || { echo "Personal Agent is not installed. Run ./install.sh first." >&2; exit 1; }; }
+listening() { nc -z 127.0.0.1 "$PORT" >/dev/null 2>&1; }
+
+cmd="${1:-status}"; shift || true
+case "$cmd" in
+  start)
+    need_install
+    launchctl kickstart "$DOMAIN/$LABEL"
+    for _ in $(seq 1 30); do listening && { echo "core is up on 127.0.0.1:$PORT"; exit 0; }; sleep 1; done
+    echo "core did not answer on port $PORT within 30 s; see: pa logs" >&2; exit 1 ;;
+  stop)
+    launchctl kill TERM "$DOMAIN/$LABEL" 2>/dev/null || true
+    echo "core stopped" ;;
+  restart)
+    "$0" stop; sleep 1; "$0" start ;;
+  status)
+    if launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1; then echo "launch agent: loaded"; else echo "launch agent: not loaded"; fi
+    if listening; then echo "core: listening on 127.0.0.1:$PORT"; else echo "core: not running"; fi ;;
+  logs)
+    exec tail -n 100 -F "$APP_SUPPORT/logs/core.log" ;;
+  doctor)
+    need_install
+    exec "$(info core_python)" "$(info runtime)/core/doctor.py" "$@" ;;
+  voice)
+    need_install
+    [ "${1:-}" = "install" ] || { echo "usage: pa voice install" >&2; exit 2; }
+    exec "$(info core_python)" "$(info runtime)/core/voice_install.py" ;;
+  computer-use)
+    need_install
+    [ "${1:-}" = "install" ] || { echo "usage: pa computer-use install" >&2; exit 2; }
+    cat <<'TXT'
+Computer use lets the agent see the screen and click and type for you, always asking before it
+submits anything. It needs the open-source cua-driver helper and, in System Settings, the
+Accessibility and Screen Recording permissions for it.
+TXT
+    read -r -p "Install cua-driver now? [y/N] " yes
+    [ "$yes" = "y" ] || [ "$yes" = "Y" ] || exit 0
+    HERMES_HOME="$(info hermes_home)" exec "$(dirname "$(info hermes_python)")/hermes" computer-use install ;;
+  uninstall)
+    read -r -p "Remove Personal Agent (code, Hermes copy, settings, memory)? [y/N] " yes
+    [ "$yes" = "y" ] || [ "$yes" = "Y" ] || exit 0
+    launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
+    rm -f "$HOME/Library/LaunchAgents/$LABEL.plist"
+    rm -rf "$HOME/Applications/Personal Agent.app" "$PA_HOME"
+    read -r -p "Also delete your settings and memory in $APP_SUPPORT? [y/N] " yes
+    if [ "$yes" = "y" ] || [ "$yes" = "Y" ]; then rm -rf "$APP_SUPPORT"; fi
+    echo "Removed. Your API keys are still in the Keychain under 'com.personalagent.keys'; delete them in Keychain Access if you want." ;;
+  *)
+    sed -n '2,10p' "$0"; exit 2 ;;
+esac
