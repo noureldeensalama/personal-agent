@@ -1,0 +1,129 @@
+# Personal Agent
+
+**A personal AI assistant that runs on your own computer, uses your own model key, talks with a local voice, and asks before anything leaves the machine.**
+
+![Personal Agent: screenshot coming soon](assets/icon/icon-1024.png)
+
+<!-- Replace with a GIF of: hold Option+Space, ask it to tidy Downloads, approve the move on the phone. -->
+
+## Features
+
+- **Desktop app** (macOS; Windows experimental): chat, a calm animated orb that shows when it is listening, thinking or speaking, today's plan, life notes and memory, all in one window.
+- **Talk to it.** Hold <kbd>Option</kbd>+<kbd>Space</kbd>, speak, let go. Speech is transcribed and spoken on this computer (whisper.cpp in, Piper or Kokoro out). An optional wake word you train yourself.
+- **It does things.** Files, apps, the terminal, the web, and computer use (it can see a window and click and type), always asking before anything it cannot take back.
+- **An approval gate for everything that leaves.** Email, a message, a form submission, a post: each one waits for your OK on the desktop or your phone, with exactly what will be sent.
+- **Two safe ways to send** in v0.1: copy the text and open the page so you post it yourself, or email through your own SMTP account.
+- **It remembers** what you tell it to remember, keeps reminders and a daily top three, and notes wins and ideas.
+- **iPhone and Apple Watch app** paired with a QR code over your home Wi-Fi: chat, see what it is doing, approve or deny.
+- **Plug-and-play agents.** Drop a folder with `agent.yaml` and `prompt.md` into `agents/`; three examples ship: a researcher, an inbox helper, a desk assistant.
+- **Bring your own key**: OpenRouter, Anthropic, OpenAI, or a local model with Ollama.
+- **Your agent, your name.** A first-run wizard sets its name, personality and voice.
+
+## Quick start
+
+Requirements: a Mac on macOS 12 or later, [Homebrew](https://brew.sh), `uv` (`brew install uv`), and to build the desktop app Node.js (`brew install node`) and Rust ([rustup.rs](https://rustup.rs)).
+
+```bash
+git clone <this repository> personal-agent
+cd personal-agent
+./install.sh            # installs everything into ~/.personal-agent and opens the app
+```
+
+The app opens on a six-step setup: name, personality, voice, brain (provider + key + model), permissions, and pairing your phone. Every step can be skipped and redone later from Settings.
+
+Local voice is a separate download (about 400 MB):
+
+```bash
+~/.personal-agent/bin/pa voice install
+```
+
+Other commands: `pa start`, `pa stop`, `pa status`, `pa logs`, `pa doctor`, `pa computer-use install`, `pa uninstall`.
+
+## How it stays safe
+
+- **The approval gate.** Anything that sends, submits, posts, pays or deletes waits for you. The gate is enforced in three places: the senders refuse to act without an approval, a `pre_tool_call` hook vetoes the agent's own risky tools until you approve that exact call, and the agent runtime's own dangerous-command prompts are routed to the same card. No answer within five minutes counts as no. Every decision is logged on your machine.
+- **Keys only in the OS keychain.** Your model key and SMTP password go into the macOS Keychain (Windows: Credential Manager). They are never written to a config file or a log, and reach the agent runtime only in its process environment.
+- **Voice runs locally.** Recording happens only while you hold the talk key. Transcription and speech run on your computer.
+- **No telemetry.** Nothing is reported anywhere. The only network traffic is to the model provider you chose, and to websites when you ask it to research or browse.
+- **Replies never repeat secrets.** A key, token or password that shows up in a file or a conversation is replaced with `[hidden]` before the reply reaches you.
+- **Your phone is paired, not exposed.** The core listens on loopback, and on your home network only once a phone is paired, with a per-device token. Nothing is opened to the internet.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        D[Desktop app<br/>Tauri + React]
+        P[iPhone / Watch app<br/>SwiftUI]
+    end
+    subgraph Your computer
+        C[Core<br/>Python, WebSocket :47810]
+        G{{Approval gate}}
+        H[Hermes Agent<br/>stdio JSON-RPC child]
+        PL[Personal Agent plugin<br/>tools, memory, senders, veto]
+        V[Local voice<br/>whisper.cpp + Piper/Kokoro]
+        K[(OS keychain)]
+    end
+    M[(Your model provider<br/>OpenRouter / Anthropic / OpenAI / Ollama)]
+
+    D -- token over loopback --> C
+    P -- device token over home Wi-Fi --> C
+    C <--> G
+    C --> V
+    C -- key in child env --> H
+    K -. read at start .-> C
+    H --> PL
+    PL -- every send and risky action --> G
+    H --> M
+```
+
+More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Writing your own agent
+
+An agent is a folder:
+
+```
+agents/meeting-notes/
+  agent.yaml
+  prompt.md
+```
+
+```yaml
+# agent.yaml
+name: meeting-notes          # lowercase letters, digits and dashes
+title: Meeting notes
+description: Turns a meeting transcript into decisions, owners and dates.
+tools: [read_file, write_file, pa_memory]
+model: ""                    # empty = your default model
+approval: risky              # risky | always (always = ask even for actions you requested)
+```
+
+`prompt.md` says how the agent works, in plain words. Put the folder in `agents/` in the repo or in
+`~/Library/Application Support/PersonalAgent/agents/`, reload, and switch it on in the app. Switching an
+agent on publishes it as a skill the model can pick up when a request fits. The approval gate applies to
+every agent and cannot be turned off by one.
+
+In v0.1 the `tools` list guides the model rather than being enforced, and `model` is recorded but not yet applied.
+
+## Training your own wake word
+
+Push-to-talk is the default and needs no training. If you want a wake word, `voice/wake/` has the engine and the
+training scripts: record a few dozen samples of your phrase, train a small model, and point Settings at it. See
+[voice/wake/README.md](voice/wake/README.md). No wake-word model ships with this project; yours stays on your machine.
+
+## Project status
+
+Personal project, **v0.1**. It works on the author's Mac; expect rough edges. Windows support is experimental.
+See [docs/V0.1-CHECKLIST.md](docs/V0.1-CHECKLIST.md) for what was tested and what was not.
+
+## Built on Hermes Agent
+
+Personal Agent is built on [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research (MIT),
+installed unmodified at a pinned release. Hermes runs the model, the tools and the sessions; Personal Agent adds the
+desktop and phone apps, the approval gate, local voice, memory and routines on top through Hermes' public plugin
+API. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for every dependency and its license.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
