@@ -1,0 +1,22 @@
+{
+  "note": "Every app_do action and app_get kind the app window sends, and the views it has. One list for both sides: src/app/actions.js exports it, tests/appActions.test.mjs checks the source against it, and the core's app_state.ACTIONS / GETS and stage.VIEWS must hold the same names. memory_graph (the Memory view's map) is not answered by the core yet; the view says so when it is refused.",
+  "do": [
+    "answer",
+    "approve",
+    "ask",
+    "deny",
+    "end_task",
+    "memory_fix",
+    "memory_remove",
+    "reminder_done",
+    "reminder_snooze",
+    "setting_set",
+    "stop",
+    "today3_done",
+    "undo_end_task",
+    "voice_set",
+    "voice_try"
+  ],
+  "get": ["chat", "memory_file", "memory_graph", "task"],
+  "views": ["today", "chat", "life", "memory", "settings"]
+}

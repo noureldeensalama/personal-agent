@@ -1,0 +1,673 @@
+/* Live cards: the small dashboards a reply can carry (Card.jsx).
+ *
+ * The same system as tokens.css: hairline borders, a barely-raised surface,
+ * one accent. The data is the only loud thing.
+ *
+ * Motion rules:
+ *   - every animation is transform or opacity, and short;
+ *   - prefers-reduced-motion turns all of it off (bottom of this file), and
+ *     the resting state of every element is its final state, so "off" means
+ *     "already there", not "invisible".
+ *
+ * Chart series use role tokens only. Measured as graphics against the card
+ * surface (WCAG 2.2 non-text 3:1), dark / light:
+ *   s0 accent          9.3 / 3.7
+ *   s1 secondary-text  6.4 / 5.7
+ *   s2 warning        10.4 / 5.0
+ *   s3 danger-text     6.4 / 6.3
+ * Teal, violet, amber and rose stay apart for the common colour-vision
+ * deficiencies; a single-series chart uses the accent alone.
+ */
+
+.card {
+  --card-surface: var(--bg-1);
+  --card-s0: var(--accent);
+  --card-s1: var(--secondary-text);
+  --card-s2: var(--warning);
+  --card-s3: var(--danger-text);
+  margin: 8px 0 4px;
+  padding: 10px 10px 7px;
+  border: 1px solid var(--hairline);
+  border-radius: 11px;
+  background: var(--card-surface);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-user-select: none;
+  user-select: none;
+  white-space: normal;
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.card-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: -0.1px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-meta { flex: none; font-size: 12px; color: var(--text-dim); }
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+
+/* Actions on the left, the card's own tools on the right; when they do not
+   fit on one line the tools wrap together, as a group. */
+.card-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.card-tools { display: flex; align-items: center; gap: 2px; margin-left: auto; white-space: nowrap; }
+
+.card-act {
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+.card-act:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+.card-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--text-dim);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 150ms var(--ease), background-color 150ms var(--ease);
+}
+.card-tool:hover { color: var(--text); background: var(--fill-hover); }
+.card-tool[data-on='1'] { color: var(--accent-text); }
+.card-tool svg { flex: none; }
+
+/* ── Stats ─────────────────────────────────────────────────────────── */
+
+.card-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.card-stats[data-cols='1'] { grid-template-columns: minmax(0, 1fr); }
+.card-stats[data-cols='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.card-tile {
+  min-width: 0;
+  padding: 8px 9px 7px;
+  border-radius: 9px;
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+}
+
+.card-tile-label {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-tile-value {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 640;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.card-stats[data-cols='3'] .card-tile-value { font-size: 15px; }
+/* A long value steps the whole row's type down (statFit in Card.jsx) instead of spilling out of
+   its tile; ellipsis is only the last resort, with the full value in the tooltip. */
+.card-tile-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-stats[data-fit='m'] .card-tile-value { font-size: 15px; letter-spacing: -0.3px; }
+.card-stats[data-fit='s'] .card-tile-value { font-size: 13px; letter-spacing: -0.2px; }
+
+.card-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.card-delta span { font-size: 12px; }
+.card-delta[data-tone='up'] { color: var(--success); }
+.card-delta[data-tone='down'] { color: var(--danger-text); }
+
+.card-spark { display: block; width: 100%; height: 20px; margin-top: 5px; color: var(--accent); overflow: visible; }
+.card-spark-line { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.card-spark-area { fill: currentColor; opacity: 0.12; }
+
+.card-tile-hint {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Chart ─────────────────────────────────────────────────────────── */
+
+.card-chart { position: relative; border-radius: 8px; outline: none; }
+.card-chart:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.card-chart[data-single='1'] { --card-s0: var(--accent); }
+
+.card-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.card-s0 { color: var(--card-s0); }
+.card-s1 { color: var(--card-s1); }
+.card-s2 { color: var(--card-s2); }
+.card-s3 { color: var(--card-s3); }
+
+.card-grid line { stroke: var(--hairline); stroke-width: 1; }
+.card-grid line[data-base='1'] { stroke: var(--hairline-strong); }
+
+.card-axis text {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--text-faint);
+}
+.card-axis text[data-on='1'] { fill: var(--text); font-weight: 600; }
+
+.card-bar { fill: currentColor; transition: opacity 150ms var(--ease); }
+.card-bar[data-dim='1'] { opacity: 0.4; }
+
+.card-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.card-area { stroke: none; }
+.card-dot { fill: currentColor; stroke: var(--card-surface); stroke-width: 2; }
+.card-cross { stroke: var(--hairline-strong); stroke-width: 1; }
+.card-hits rect { fill: transparent; cursor: crosshair; }
+
+.card-tip {
+  position: absolute;
+  top: 4px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 64px;
+  max-width: 180px;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+  background: var(--bg-raised);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.card-tip[data-align='right'] { transform: translateX(12px); }
+.card-tip[data-align='left'] { transform: translateX(calc(-100% - 12px)); }
+.card-tip b { font-size: 12px; font-weight: 650; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; }
+.card-tip span { display: flex; align-items: center; gap: 5px; }
+.card-tip strong { color: var(--text); font-weight: 650; font-size: 12px; }
+
+.card-sw { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+
+.card-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.card-legend li { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ── Table ─────────────────────────────────────────────────────────── */
+
+.card-table-wrap {
+  max-height: 236px;
+  overflow: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  outline: none;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.card-table-wrap:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+
+.card-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+
+.card-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 6px;
+  text-align: left;
+  vertical-align: bottom;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--hairline-strong);
+  /* A header may wrap ("Signed / up"): it should not be what makes a column, and so the
+     table, wider than the card. The data decides the widths. */
+  white-space: normal;
+  hyphens: none;
+}
+
+.card-table td {
+  max-width: 150px;
+  padding: 6px 6px;
+  color: var(--text);
+  border-bottom: 1px solid var(--hairline);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-table td:first-child { font-weight: 560; max-width: 130px; }
+.card-table th:first-child,
+.card-table td:first-child { padding-left: 8px; }
+.card-table th:last-child,
+.card-table td:last-child { padding-right: 8px; }
+.card-table tr:last-child td { border-bottom: none; }
+.card-table [data-num='1'] { text-align: right; font-variant-numeric: tabular-nums; }
+.card-table tr[data-click='1'] { cursor: pointer; }
+.card-table tr[data-click='1']:hover td { background: var(--accent-soft); }
+.card-table tr:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
+/* ── List ──────────────────────────────────────────────────────────── */
+
+.card-list { list-style: none; margin: 0 -4px; padding: 0; display: flex; flex-direction: column; }
+.card-list li + li { border-top: 1px solid var(--hairline); }
+
+.card-li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 6px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+}
+button.card-li { cursor: pointer; transition: background-color 150ms var(--ease); }
+button.card-li:hover { background: var(--accent-soft); }
+
+.card-li-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.card-li-main b,
+.card-li-main i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-li-main b { font-size: 13px; font-weight: 600; }
+.card-li-main i { font-style: normal; font-size: 12px; color: var(--text-dim); }
+/* A draft's text: shown whole, since it is what would be sent. */
+.card-li-body { margin-top: 3px; font-size: 12px; line-height: 1.45; color: var(--text); white-space: normal; overflow-wrap: anywhere; }
+.card-li-meta { flex: none; font-size: 12px; color: var(--text-dim); }
+.card-li-go { flex: none; font-size: 12px; color: var(--accent-text); opacity: 0.7; transition: opacity 150ms, transform 150ms var(--ease); }
+button.card-li:hover .card-li-go { opacity: 1; transform: translate(1px, -1px); }
+
+/* ── Steps ─────────────────────────────────────────────────────────── */
+
+.card-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+
+.card-steps li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 2px 0 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.card-steps li:last-child { padding-bottom: 2px; }
+
+/* The rail joining one step to the next; green once the step above is done. */
+.card-steps li::before {
+  content: '';
+  position: absolute;
+  left: 7.25px;
+  top: 20px;
+  bottom: 0;
+  width: 1.5px;
+  border-radius: 1px;
+  background: var(--hairline-strong);
+}
+.card-steps li:last-child::before { display: none; }
+.card-steps li[data-state='done']::before { background: var(--success); opacity: 0.6; }
+
+.card-step-dot {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1.5px solid var(--hairline-strong);
+  background: var(--card-surface);
+  color: var(--card-surface);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.card-steps li[data-state='done'] .card-step-dot { background: var(--success); border-color: var(--success); }
+.card-steps li[data-state='failed'] .card-step-dot { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
+.card-steps li[data-state='doing'] .card-step-dot { border-color: var(--accent); }
+.card-steps li[data-state='doing'] .card-step-dot::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.card-steps li[data-state='doing'] .card-step-dot::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  opacity: 0;
+}
+
+.card-step-text { min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.card-steps li[data-state='todo'] .card-step-text { color: var(--text-dim); }
+.card-steps li[data-state='done'] .card-step-text { color: var(--text-dim); }
+.card-steps li[data-state='doing'] .card-step-text { font-weight: 620; }
+.card-steps li[data-state='failed'] .card-step-text { color: var(--danger-text); }
+
+/* ── Choices ───────────────────────────────────────────────────────── */
+
+.card-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.card-choice {
+  padding: 6px 13px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 580;
+  color: var(--text);
+  background: var(--bg-raised);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease), transform 160ms var(--ease);
+}
+.card-choice:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+.card-choice:active:not(:disabled) { transform: scale(0.97); }
+.card-choice:disabled { opacity: 0.4; cursor: default; }
+.card-choice[data-chosen='1'],
+.card-choice[data-chosen='1']:disabled {
+  opacity: 1;
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ── Skeleton (a card fence that is still streaming) ───────────────── */
+
+.card-skel { min-height: 92px; }
+.card-skel-head { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+.card-skel-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.card-skel-rows { display: grid; gap: 7px; margin-top: 11px; }
+.card-skel-rows i { position: relative; display: block; height: 9px; border-radius: 5px; background: var(--fill-hover); overflow: hidden; }
+.card-skel-rows i:nth-child(1) { width: 84%; }
+.card-skel-rows i:nth-child(2) { width: 62%; }
+.card-skel-rows i:nth-child(3) { width: 44%; }
+.card-skel-rows i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--fill-hover), transparent);
+  transform: translateX(-100%);
+}
+
+/* ── Timeline ──────────────────────────────────────────────────────── */
+
+.card-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+
+.card-timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px 12px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 9px;
+  padding: 2px 0 10px;
+}
+.card-timeline li:last-child { padding-bottom: 2px; }
+
+/* The rail through the dots. */
+.card-timeline li::before {
+  content: '';
+  position: absolute;
+  left: calc(52px + 9px + 5.25px);
+  top: 16px;
+  bottom: -2px;
+  width: 1.5px;
+  border-radius: 1px;
+  background: var(--hairline-strong);
+}
+.card-timeline li:last-child::before { display: none; }
+.card-timeline li[data-state='done']::before { background: var(--text-faint); opacity: 0.5; }
+
+.card-tl-time { padding-top: 1px; font-size: 12px; color: var(--text-dim); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-tl-dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  border-radius: 50%;
+  border: 1.5px solid var(--hairline-strong);
+  background: var(--card-surface);
+}
+.card-timeline li[data-state='done'] .card-tl-dot { background: var(--text-faint); border-color: var(--text-faint); }
+.card-timeline li[data-state='now'] .card-tl-dot { background: var(--accent); border-color: var(--accent); }
+.card-timeline li[data-state='now'] .card-tl-dot::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  opacity: 0;
+}
+.card-tl-copy { min-width: 0; }
+.card-tl-copy b { display: block; font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.card-tl-copy i { display: block; font-style: normal; font-size: 12px; color: var(--text-dim); }
+.card-timeline li[data-state='done'] .card-tl-copy b { color: var(--text-dim); font-weight: 500; }
+.card-timeline li[data-state='now'] .card-tl-time { color: var(--accent-text); font-weight: 650; }
+/* The badge sits on the title's line only, so the line under it keeps the full width. */
+.card-timeline li[data-state='now'] .card-tl-copy b { padding-right: 50px; }
+.card-tl-now {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+
+/* ── Gauge ─────────────────────────────────────────────────────────── */
+
+.card-gauge { --g: var(--accent); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 0; }
+.card-gauge[data-tone='good'] { --g: var(--success); }
+.card-gauge[data-tone='warn'] { --g: var(--warning); }
+.card-gauge[data-tone='bad'] { --g: var(--danger); }
+.card-gauge-ring { position: relative; width: 148px; }
+.card-gauge-ring svg { display: block; width: 100%; height: auto; }
+.card-gauge-track { fill: none; stroke: var(--hairline-strong); stroke-width: 9; stroke-linecap: round; }
+.card-gauge-fill { fill: none; stroke: var(--g, var(--accent)); stroke-width: 9; stroke-linecap: round; }
+.card-gauge-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 4px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 640;
+  letter-spacing: -0.8px;
+  color: var(--text);
+}
+.card-gauge-value small { margin-left: 3px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--text-dim); }
+.card-gauge-label { font-size: 12px; font-weight: 600; color: var(--text); }
+.card-gauge-max { font-size: 12px; color: var(--text-dim); }
+
+/* ── Image ─────────────────────────────────────────────────────────── */
+
+.card-figure { margin: 0; }
+.card-figure img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 9px;
+  background: var(--fill);
+}
+.card-figure figcaption { margin-top: 6px; font-size: 12px; color: var(--text-dim); }
+.card-img-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--fill);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+}
+.card-img-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+.card-img-link-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-text); font-size: 15px; }
+.card-img-link-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.card-img-link-copy b { font-size: 13px; font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-img-link-copy i { font-style: normal; font-size: 12px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-img-link-go { flex: none; font-size: 12px; font-weight: 650; color: var(--accent-text); }
+.card-img-fail {
+  display: grid;
+  place-items: center;
+  height: 90px;
+  border-radius: 9px;
+  border: 1px dashed var(--hairline-strong);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* ── Interactive page and dashboard ────────────────────────────────── */
+
+.card-html { display: flex; align-items: center; gap: 10px; }
+.card-html-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: 650 11px var(--font-mono);
+}
+.card-html-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.card-html-copy b { font-size: 13px; font-weight: 650; }
+.card-html-copy i { font-style: normal; font-size: 12px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.card-dash-sub { margin: -4px 0 8px; font-size: 12px; color: var(--text-dim); }
+/* Up to three columns; a widget's `span` takes two or three. A narrow card falls back to one. */
+.card-dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.card-dash-tile { min-width: 0; }
+.card-dash-tile[data-span='2'] { grid-column: span 2; }
+.card-dash-tile[data-span='3'] { grid-column: 1 / -1; }
+.card-dash-tile > .card { margin: 0; height: 100%; background: var(--fill); }
+
+/* ── Motion ────────────────────────────────────────────────────────── */
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes card-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes card-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes card-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes card-ring { 0% { opacity: 0.7; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes card-shimmer { to { transform: translateX(100%); } }
+@keyframes card-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes card-sweep { from { stroke-dashoffset: var(--r, 1); } to { stroke-dashoffset: 0; } }
+
+.card { animation: card-in 300ms var(--ease) both; }
+
+.card-tile,
+.card-steps li,
+.card-list li,
+.card-choice,
+.card-timeline li,
+.card-dash-tile {
+  animation: card-in 320ms var(--ease) both;
+  animation-delay: calc(70ms + var(--i, 0) * 45ms);
+}
+.card-table tbody tr { animation: card-fade 260ms ease-out both; animation-delay: calc(60ms + var(--i, 0) * 25ms); }
+
+.card-bar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: card-grow 520ms var(--ease) both;
+  animation-delay: calc(90ms + var(--i, 0) * 24ms);
+}
+.card-bar[data-neg='1'] { transform-origin: 50% 0%; }
+.card-line { stroke-dasharray: 1; animation: card-draw 760ms var(--ease) both; animation-delay: 90ms; }
+.card-area { animation: card-fade 520ms ease-out both; animation-delay: 300ms; }
+.card-dot[data-end='1'] { animation: card-fade 240ms ease-out both; animation-delay: 760ms; }
+.card-spark { animation: card-fade 500ms ease-out both; animation-delay: 220ms; }
+.card-tip { animation: card-fade 120ms ease-out both; }
+
+.card-steps li[data-state='doing'] .card-step-dot::before { animation: card-ring 1.6s var(--ease-out) infinite; }
+.card-timeline li[data-state='now'] .card-tl-dot::after { animation: card-ring 1.8s var(--ease-out) infinite; }
+.card-gauge-fill { animation: card-sweep 1100ms var(--ease) 140ms both; }
+.card-skel-rows i::after { animation: card-shimmer 1.3s ease-in-out infinite; }
+.card-skel-dot { animation: card-breathe 1.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .card *, .card *::before, .card *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

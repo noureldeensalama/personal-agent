@@ -1,0 +1,15 @@
+/* The Life view. Same system as app.css: the five sizes, hairlines, tabular
+   figures, one accent. A feature that is off reads quieter, not hidden. */
+
+.life-fine { display: block; margin-top: var(--s-1); font-size: var(--t-1); color: var(--text-dim); line-height: 1.45; max-width: 60ch; }
+
+.life-feature .line-sub { -webkit-line-clamp: 2; }
+.life-off .line-text { color: var(--text-dim); }
+
+.life-sleep { padding: 10px 0; color: var(--text); max-width: 60ch; }
+.life-sleep-now { color: var(--secondary-text); }
+
+.life-patterns li { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+.life-patterns li:last-child { border-bottom: 0; }
+.life-patterns li > span:first-child { flex: 1; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.life-n { flex: none; font-size: var(--t-1); color: var(--text-dim); }

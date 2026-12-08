@@ -1,0 +1,352 @@
+/* The stage.
+
+   The orb is the only ornament. Everything else is type on the window's own
+   ground: the app's five sizes, hairlines instead of boxes, one accent that is
+   spent on the one thing that needs you. Every block is placed by layout.js
+   with a transform, so a scene change is transforms and opacity and nothing
+   reflows. Motion: one short spring (--stage-move) for things that travel,
+   one fade (--stage-fade) for things that arrive. */
+
+.stage {
+  --stage-clock: clamp(28px, 5.2vh, 44px);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--app-bg);
+  color: var(--text);
+  isolation: isolate;
+}
+.stage > * { position: absolute; left: 0; top: 0; }
+
+/* The orb */
+.orb {
+  transform-origin: 50% 50%;
+  transition: transform var(--stage-move);
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform;
+}
+.orb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.orb-hit, .orb-ring { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; }
+.orb-hit { border: 0; background: transparent; pointer-events: auto; cursor: pointer; padding: 0; }
+
+.orb-ring { border: 1px solid var(--red); opacity: 0; transition: opacity 600ms ease; }
+.orb[data-state="error"] .orb-ring { opacity: 0.75; }
+.orb-debug { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); margin: 0; font: 11px/1.4 var(--font-mono); color: var(--text-dim); white-space: nowrap; }
+
+/* A turn's plan: a thin ring of steps just outside the surface (Orb.jsx PlanRing). Done is the accent, the step
+   in hand breathes in the orb's own colour, a failed one is the danger hue, the rest are a faint track. It comes in
+   with a fade and leaves with one, a few seconds after the turn ends. */
+.orb-plan { position: absolute; inset: 0; overflow: visible; pointer-events: none; transition: opacity 700ms ease; animation: orb-plan-in 520ms ease; }
+.orb-plan-out { opacity: 0; }
+.orb-plan-seg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; vector-effect: non-scaling-stroke; transition: stroke 480ms ease, opacity 480ms ease; }
+.orb-plan-todo { opacity: 0.2; }
+.orb-plan-doing { opacity: 0.85; animation: orb-plan-breathe 2200ms ease-in-out infinite; }
+.orb-plan-done { stroke: var(--accent); opacity: 0.95; }
+.orb-plan-failed { stroke: var(--red); opacity: 0.85; }
+@keyframes orb-plan-in { from { opacity: 0; } }
+@keyframes orb-plan-breathe { 0%, 100% { opacity: 0.85; } 50% { opacity: 0.35; } }
+
+/* The name of what the agent just recalled, over the orb for a moment (Stage.jsx RecallLabel): it rises into place
+   as its mote leaves for the orb, and drifts up as it fades. */
+.stage-recall { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; margin: 0; font-size: var(--t-1); line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--text-dim); white-space: nowrap; pointer-events: none; opacity: 0; translate: 0 -4px; transition: opacity 600ms ease, translate 900ms ease, transform var(--stage-move); z-index: 2; }
+.stage-recall span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.stage-recall i { flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+:root[data-theme="dark"] .stage-recall i { box-shadow: 0 0 6px currentColor; }
+.stage-recall-on { opacity: 1; translate: 0 0; transition: opacity 280ms ease, translate 520ms cubic-bezier(0.22, 1, 0.36, 1), transform var(--stage-move); }
+@starting-style { .stage-recall-on { opacity: 0; translate: 0 6px; } }
+
+/* The status word under the transcript: what the orb's colour means, in the orb's colour.
+   Its colour is set from palette.js (the state's ink) and cross-fades with the dots. */
+.stage-status {
+  display: flex;
+  justify-content: center;
+  height: 18px;
+  font-size: var(--t-1);
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  opacity: 0;
+  transition: transform var(--stage-move), opacity var(--stage-fade), width var(--stage-move), color 560ms ease;
+  pointer-events: none;
+  z-index: 2;
+}
+.stage-status-on { opacity: 1; pointer-events: auto; }
+.stage-status-text, .stage-status-btn { display: inline-flex; align-items: baseline; min-width: 0; max-width: 100%; overflow: hidden; }
+.stage-status b { font-weight: 600; flex: none; color: inherit; }
+.stage-status span span, .stage-status-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; opacity: 0.78; }
+.stage-status-btn { border: 0; padding: 0 6px; height: 18px; background: transparent; color: inherit; font: inherit; cursor: pointer; border-radius: var(--r-1); }
+.stage-status-btn:hover { background: var(--app-hover); }
+
+/* Calm: a few things worth a glance, on a loose ring */
+.stage-ring { inset: 0; opacity: 0; transition: opacity 200ms ease; pointer-events: none; }
+.stage-ring-on { opacity: 1; transition: opacity 420ms ease 180ms; }
+.glance {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  animation: glance-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.glance-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* Each block hugs the ring: right-aligned on the left of the orb, left-aligned on its right, centred under it. */
+.glance-left { text-align: right; align-items: flex-end; }
+.glance-left .glance-main { align-items: flex-end; }
+.glance-right { text-align: left; align-items: flex-start; }
+.glance-right .glance-main { align-items: flex-start; }
+.glance-center { text-align: center; align-items: center; }
+.glance-center .glance-main { align-items: center; }
+.glance-clock { animation-delay: 60ms; }
+.glance-event { animation-delay: 120ms; }
+.glance-next { animation-delay: 180ms; }
+.glance-needs { animation-delay: 240ms; }
+.glance-three { animation-delay: 300ms; }
+.glance-label { font-size: var(--t-1); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.glance-figure { display: flex; align-items: center; gap: 10px; max-width: 100%; }
+.glance-value { font-size: var(--t-3); font-weight: 500; line-height: 1.35; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.glance-sub { font-size: var(--t-1); line-height: 1.35; color: var(--text-dim); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.glance-note { font-size: var(--t-1); color: var(--cyan); letter-spacing: 0.02em; }
+.glance-clock .glance-value { font-family: var(--font-display); font-size: var(--stage-clock); font-weight: 300; letter-spacing: -0.03em; line-height: 1; margin-top: 2px; }
+.glance-three .glance-value { font-size: var(--t-3); }
+.glance-spark { flex: none; color: var(--text-dim); }
+.glance-accent .glance-label { color: var(--accent-text); }
+.glance-accent .glance-value { font-weight: 600; }
+.glance-ask { pointer-events: auto; height: 24px; padding: 0 10px; border: 1px solid var(--hairline-strong); border-radius: 12px; background: transparent; color: var(--text-dim); font: inherit; font-size: var(--t-1); cursor: pointer; transition: color var(--quick), background-color var(--quick); }
+.glance-ask:hover { color: var(--text); background: var(--app-hover); }
+
+.glance-main:hover .glance-value { text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 4px; }
+@keyframes glance-in { from { opacity: 0; } }
+
+/* The transcript: a few small lines directly under the orb, never more than four.
+   The user's line dim with a small "you", the agent's brighter, the sentence being spoken lit a little more.
+   The turn before fades up and away when a new one starts. */
+.tx { display: flex; flex-direction: column; align-items: center; overflow: hidden; text-align: center; opacity: 0; pointer-events: none; transition: transform var(--stage-move), opacity var(--stage-fade), width var(--stage-move); z-index: 2; }
+.tx-on { opacity: 1; pointer-events: auto; }
+.tx-now { display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 0; }
+.tx-line { max-width: 100%; font-size: var(--t-2); line-height: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx-you { color: var(--text-dim); }
+.tx-partial span { opacity: 0.85; }
+.tx-who { margin-right: 8px; font-size: var(--t-1); font-style: normal; font-weight: 500; letter-spacing: 0.04em; color: var(--text-faint); }
+/* The agent's words: two lines at most, and when there are more, the oldest are the ones cut. */
+.tx-agent { display: flex; flex-direction: column; justify-content: flex-end; max-width: 100%; max-height: 42px; overflow: hidden; }
+.tx-reply { font-size: var(--t-3); line-height: 21px; color: var(--text); overflow-wrap: anywhere; text-wrap: balance; }
+.tx-past { color: var(--text-faint); transition: color 400ms ease; }
+.tx-said { color: var(--text); transition: color 400ms ease; }
+.tx-live { color: var(--text); font-weight: 500; }
+.tx-note .tx-reply, .tx-note .tx-said { color: var(--text-dim); font-style: italic; }
+.tx-more { flex: none; height: 21px; margin-top: 0; padding: 0 6px; border: 0; border-radius: var(--r-1); background: transparent; color: var(--text-faint); font: inherit; font-size: var(--t-1); cursor: pointer; transition: color var(--quick), background-color var(--quick); }
+.tx-more:hover { color: var(--text); background: var(--app-hover); }
+.tx-leaving { display: flex; flex-direction: column; align-items: center; width: 100%; overflow: hidden; animation: tx-leave 900ms cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+.tx-leaving .tx-line { color: var(--text-faint); }
+@keyframes tx-leave { 0% { opacity: 0.8; max-height: 42px; transform: translateY(0); } 60% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 0; max-height: 0; transform: translateY(-10px); } }
+
+/* A headline the agent set beside the orb: the line, then its smaller line. Never large. */
+.stage-headline { display: flex; flex-direction: column; gap: var(--s-1); transition: transform var(--stage-move); animation: say-in 420ms ease backwards; z-index: 2; }
+.stage-headline-line { font-family: var(--font-display); font-size: var(--t-4); font-weight: 600; letter-spacing: -0.012em; line-height: 1.3; color: var(--text); text-wrap: balance; overflow-wrap: anywhere; }
+.stage-headline-sub { font-size: var(--t-3); line-height: 1.45; color: var(--text-dim); text-wrap: pretty; overflow-wrap: anywhere; }
+/* In the band under the orb (panels open): small, centred, clipped to the band. */
+.stage-headline-band { gap: 2px; align-items: center; text-align: center; overflow: hidden; }
+.stage-headline-band .stage-headline-line { font-size: var(--t-3); line-height: 21px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.stage-headline-band .stage-headline-sub { font-size: var(--t-2); line-height: 18px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@keyframes say-in { from { opacity: 0; } }
+
+/* The caption: while work is in flight and nobody is talking, the band under the orb says what it is doing
+   (Caption.jsx). Three short lines: the word and how long (the status word's size and ink), what it is doing
+   now with its Stop, the last thing said in two lines at most. 18 + 2 + 22 + 2 + 40 = the band's 84 px. */
+.cap { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; z-index: 2; transition: transform var(--stage-move), width var(--stage-move); animation: say-in 320ms ease backwards; }
+.cap-head { display: inline-flex; align-items: baseline; justify-content: center; max-width: 100%; height: 18px; margin: 0; font-size: var(--t-1); line-height: 18px; font-weight: 500; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; transition: color 560ms ease; }
+.cap-head b { font-weight: 600; flex: none; color: inherit; }
+.cap-since { flex: none; color: var(--text-faint); white-space: pre; }
+.cap-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: 0.78; }
+.cap-doing { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; height: 22px; margin: 0; }
+.cap-doing-text { min-width: 0; max-width: 100%; height: 22px; padding: 0 6px; border: 0; border-radius: var(--r-1); background: transparent; color: var(--text); font: inherit; font-size: var(--t-3); font-weight: 500; line-height: 22px; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background-color var(--quick); }
+.cap-doing-text:hover { background: var(--app-hover); }
+.cap-stop { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-faint); cursor: pointer; transition: color var(--quick), background-color var(--quick), transform 100ms ease-out; }
+/* A 32 px target round a 22 px mark. */
+.cap-stop::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+.cap-stop:hover { color: var(--red); background: var(--red-soft); }
+.cap-stop:active { transform: scale(0.92); }
+.cap-stop:disabled { opacity: 0.5; cursor: default; }
+
+.cap-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; max-height: 40px; padding: 0 6px; border: 0; border-radius: var(--r-1); background: transparent; color: var(--text-dim); font: inherit; font-size: var(--t-2); line-height: 20px; text-align: center; text-wrap: pretty; overflow: hidden; overflow-wrap: anywhere; cursor: pointer; transition: color var(--quick), background-color var(--quick); }
+.cap-said:hover { color: var(--text); background: var(--app-hover); }
+.cap-saying { color: var(--text); }
+
+/* Parallel work: small chips where the status word was, each with its Stop; "+N" opens Chat. */
+/* In the caption's own flow (nothing said yet): just under the doing line. */
+.cap .cap-chips-inline { margin-top: 6px; z-index: auto; }
+.cap-chips { display: flex; justify-content: center; gap: 6px; height: 26px; margin: 0; padding: 0; list-style: none; z-index: 3; transition: transform var(--stage-move), width var(--stage-move); }
+.cap-chip { display: inline-flex; align-items: center; min-width: 0; max-width: 220px; height: 26px; border: 1px solid var(--hairline-strong); border-radius: 13px; background: var(--app-bg); animation: say-in 300ms ease backwards; }
+.cap-chip-open { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 100%; padding: 0 10px; border: 0; border-radius: 13px; background: transparent; color: var(--text); font: inherit; font-size: var(--t-1); font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color var(--quick); }
+.cap-chip-open:hover { background: var(--app-hover); }
+.cap-chip-open span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cap-chip-open i { flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--chip-ink, var(--text-faint)); }
+.cap-chip-stop { width: 20px; height: 20px; margin: 0 3px 0 -6px; }
+.cap-chip-more .cap-chip-open { color: var(--text-dim); }
+
+/* The line's health, top right: a dot and the true words. Quiet when live; a waiting dot breathes. */
+.stage-pill { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px 0 10px; border: 1px solid var(--hairline); border-radius: 14px; background: transparent; color: var(--text-faint); font: inherit; font-size: var(--t-1); font-weight: 500; white-space: nowrap; cursor: pointer; z-index: 4; transition: color var(--quick), background-color var(--quick), border-color var(--quick); }
+.stage-pill:hover { color: var(--text); background: var(--app-hover); }
+.stage-pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.stage-pill i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); transition: background-color 400ms ease; }
+.stage-pill-live i { background: var(--green); }
+.stage-pill-waiting i { background: var(--amber); animation: pill-breathe 2.2s ease-in-out infinite; }
+.stage-pill-waiting, .stage-pill-off { color: var(--text-dim); border-color: var(--hairline-strong); }
+
+@keyframes pill-breathe { 50% { opacity: 0.35; } }
+
+/* The whole reply, in a panel when the user asked for it */
+.stage-reply { display: flex; flex-direction: column; gap: var(--s-2); }
+.stage-reply-you { font-size: var(--t-2); color: var(--text-dim); }
+.stage-reply-text { font-size: var(--t-3); line-height: 1.6; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 62ch; }
+
+/* Show: panels beside the orb. A title, a hairline, the content. */
+.stage-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--hairline);
+  background: var(--app-bg);
+  transition: transform var(--stage-move), width var(--stage-move), opacity var(--stage-fade);
+  z-index: 3;
+}
+.stage-panel-in { animation: panel-in 460ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
+@keyframes panel-in { from { opacity: 0; translate: 56px 0; } }
+.stage-panel-head { flex: none; display: flex; align-items: center; gap: var(--s-1); height: 40px; padding: 0 var(--s-1) 0 var(--s-3); border-bottom: 1px solid var(--hairline); }
+.stage-panel-head h2 { flex: 1; min-width: 0; font-size: var(--t-1); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-link { border: 0; background: transparent; color: var(--text-faint); font: inherit; font-size: var(--t-1); padding: 4px 8px; border-radius: var(--r-1); cursor: pointer; }
+.stage-link:hover { color: var(--text); background: var(--app-hover); }
+.stage-x { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--r-1); background: transparent; color: var(--text-faint); cursor: pointer; }
+.stage-x:hover { color: var(--text); background: var(--app-hover); }
+/* The pin: faint until it is on; a pinned panel stays until it is closed (scenes.js "Clocks"). */
+.stage-pin { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--r-1); background: transparent; color: var(--text-faint); cursor: pointer; transition: color var(--quick), background-color var(--quick); }
+.stage-pin:hover { color: var(--text); background: var(--app-hover); }
+.stage-pin-on, .stage-pin-on:hover { color: var(--accent-text); }
+.stage-panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.stage-view { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s-1) var(--s-3) var(--s-4); outline: none; }
+.stage-view-split { overflow: hidden; padding: 0; display: flex; --vc-pad: var(--s-3); }
+/* A split view with nothing in it yet (nobody filed, no memory) is one plain column, not a collapsed pane. */
+.stage-view-split > .vc { flex: 1; min-width: 0; }
+.stage-view-split > .vc:not(.vc-split) { padding: var(--s-1) var(--s-3) var(--s-4); overflow-y: auto; }
+.stage-pad { padding: var(--s-2) var(--s-3) var(--s-4); }
+.stage-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.stage-card .card { margin: 0; border: 0; padding: 0; background: transparent; font-size: var(--t-2); max-width: 680px; }
+/* The panel has the title already. */
+.stage-card .card-head, .stage-card .card-tools { display: none; }
+.stage-lede { font-family: var(--font-display); font-size: var(--t-4); font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; max-width: 34em; }
+.stage-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); padding: var(--s-1) 0; font-size: var(--t-1); color: var(--text-dim); }
+.stage-result { padding: var(--s-1) 0; color: var(--text); max-width: 60ch; }
+.stage-bar { height: 2px; background: var(--hairline-strong); border-radius: 2px; overflow: hidden; margin: 4px 0 var(--s-2); }
+.stage-bar i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transition: transform 400ms ease; }
+.stage-legs li, .stage-away li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--s-1); padding: 10px 0; border-bottom: 1px solid var(--hairline); font-size: var(--t-2); }
+.stage-legs li:last-child, .stage-away li:last-child { border-bottom: 0; }
+.stage-legs b, .stage-away b { font-weight: 600; }
+.stage-legs p, .stage-away p { color: var(--text-dim); overflow-wrap: anywhere; }
+.stage-away-alarm b { color: var(--amber); }
+.stage-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); padding-top: var(--s-2); }
+
+/* Needs you: one thing, in front, with its keys */
+.stage-need {
+  padding: var(--s-1) 0 var(--s-1) var(--s-3);
+  outline: none;
+  transition: transform var(--stage-move);
+  animation: panel-in 460ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+  z-index: 3;
+}
+.stage-need::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; border-radius: 2px; background: var(--accent); }
+.stage-eyebrow { display: flex; align-items: baseline; gap: var(--s-2); font-size: var(--t-1); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); }
+.stage-eyebrow span { color: var(--text-dim); letter-spacing: 0; font-weight: 500; }
+.stage-eyebrow-bad { color: var(--red); }
+.stage-eyebrow .stage-low { color: var(--red); }
+.stage-need-title { margin-top: var(--s-1); font-family: var(--font-display); font-size: var(--t-5); font-weight: 600; letter-spacing: -0.022em; line-height: 1.18; text-wrap: balance; overflow-wrap: anywhere; }
+.stage-need-acts { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-top: var(--s-3); }
+.stage-need-note { min-height: 18px; margin-top: var(--s-1); }
+.stage-need-note .note { font-size: var(--t-2); }
+
+.stage-need-done .stage-bar { margin-top: var(--s-2); max-width: 320px; height: 3px; }
+.stage-need-done .stage-eyebrow { color: var(--text-dim); }
+.stage-need-done::before { background: var(--hairline-strong); }
+.stage-key { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--hairline-strong); font: 500 11px/1 var(--font-ui); color: var(--text-dim); background: transparent; }
+.btn-primary .stage-key { color: inherit; border-color: currentColor; opacity: 0.7; }
+
+/* Chips: what stepped aside, and what is waiting */
+.stage-chips { display: flex; gap: 6px; align-items: center; overflow: hidden; z-index: 4; transition: transform var(--stage-move); }
+.stage-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 260px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 14px;
+  background: var(--app-bg);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: var(--t-1);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--quick), border-color var(--quick), background-color var(--quick);
+  animation: say-in 300ms ease backwards;
+}
+.stage-chip:hover { color: var(--text); background: var(--app-hover); }
+.stage-chip em { font-style: normal; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; }
+
+.stage-chip-quiet { border-color: transparent; color: var(--text-faint); }
+
+.stage-away-chip { z-index: 2; }
+@keyframes chip-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* The composer: one line, bottom centre, only when asked for */
+.stage-composer { display: flex; align-items: center; height: 44px; opacity: 0; pointer-events: none; transition: transform var(--stage-move), opacity var(--stage-fade), width var(--stage-move); z-index: 5; }
+.stage-composer-open { opacity: 1; pointer-events: auto; }
+.stage-ask { flex: 1; min-width: 0; height: 44px; padding: 0 28px 0 4px; border: 0; border-bottom: 1px solid var(--hairline-strong); background: transparent; color: var(--text); font: inherit; font-size: var(--t-4); letter-spacing: -0.01em; outline: none; transition: border-color var(--quick); }
+
+.stage-ask::placeholder { color: var(--text-faint); }
+.stage-ask-hint { position: absolute; right: 4px; font-size: var(--t-1); color: var(--text-faint); }
+.stage-ask-note { position: absolute; left: 4px; top: 48px; }
+.stage-hint { font-size: var(--t-1); color: var(--text-faint); white-space: nowrap; display: flex; align-items: center; gap: 6px; opacity: 0.8; animation: say-in 600ms ease 400ms backwards; }
+
+/* Fixture controls (never in the app) */
+.stage-dev { left: auto; top: auto; right: 16px; bottom: 16px; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 6px; z-index: 9; }
+.stage-dev-list { display: flex; flex-direction: column; align-items: stretch; padding: 6px; border: 1px solid var(--hairline-strong); border-radius: var(--r-2); background: var(--app-raise); box-shadow: var(--app-raise-shadow); max-height: 70vh; overflow-y: auto; }
+.stage-dev-list .btn { justify-content: flex-start; }
+
+/* The shell, when the stage is up: no strip column */
+.shell-stage { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+.rail-home { margin-bottom: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Nothing travels; colours still cross-fade (the status word's colour, the dots in the engine). */
+  .orb, .tx, .stage-panel, .stage-need, .stage-chips, .stage-composer, .stage-headline { transition-duration: 1ms; }
+  .stage-status { transition: opacity var(--stage-fade), color 560ms ease; }
+  .glance, .stage-panel-in, .stage-need, .stage-chip, .stage-hint, .stage-headline { animation: none; }
+  .tx-leaving { animation: none; display: none; }
+  
+  .cap, .cap-chips { transition-duration: 1ms; }
+  .cap, .cap-chip { animation: none; }
+  .stage-pill-waiting i { animation: none; }
+  /* The plan's ring holds still (the step in hand is simply brighter); the recalled name only fades. */
+  .orb-plan, .orb-plan-doing { animation: none; }
+  .orb-plan-seg { transition-duration: 1ms; }
+  .stage-recall, .stage-recall-on { translate: none; transition: opacity var(--stage-fade); }
+}
