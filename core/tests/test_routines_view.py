@@ -23,6 +23,7 @@ def _setup(monkeypatch):
     monkeypatch.setattr(brief, "at", lambda when=None: (7, 30))
     monkeypatch.delenv("PA_BRIEF", raising=False)
     monkeypatch.setitem(routines.AGENT_JOBS, "digest", DIGEST)       # a second daily job, synthetic
+    monkeypatch.setitem(routines.VIEW_LABELS, "digest", "Digest")
 
 
 def ts(text):

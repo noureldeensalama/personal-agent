@@ -234,8 +234,9 @@ def test_one_line_cuts_at_a_sentence_or_a_word_never_mid_word():
     line = pp.one_line("Only 2 of the 8 people who opened the form came back, and neither of them finished it after "
                        "the change on Thursday evening, so the leak is still there.")
     assert len(line) <= pp.LINE_MAX and not line.endswith(" o…")
-    assert pp.one_line("Alex is the first to reply and asked to see the plan today. They read every page twice and "
-                       "left notes in the margins.") == "Alex is the first to reply and asked to see the plan today."
+    first = "Alex is the first to reply and asked to see the whole launch plan, with the budget, before Friday."
+    assert pp.one_line(first + " They read every page twice, left notes in the margins, and want to talk it "
+                       "through before the team meets.") == first
     assert pp.one_line("📡 Report · 09:04\n• Alex replied first\n• 3 threads") == "📡 Report: Alex replied first"
 
 
@@ -321,7 +322,7 @@ def test_a_card_held_by_night_keeps_its_buttons_and_follows_the_digest(tmp_path)
     g.push("task", "Task 1 is still running.", buttons=stop, now=T(2, 5))
     assert g.flush(now=T(8)) == 2
     assert phone.out[0][1] is None and "Step 1 done" in phone.out[0][0]
-    assert phone.out[1] == ("Task 1 is still running.", [("🛑 Stop", "stop", "t-1")])
+    assert phone.out[1] == ("Task 1 is still running.", stop)
 
 
 def test_at_most_three_held_cards_newest_first_the_rest_as_a_count(tmp_path):

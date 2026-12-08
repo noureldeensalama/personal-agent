@@ -50,7 +50,7 @@ def test_every_known_voice_has_a_reasoned_default_and_one_is_recommended():
         profile = kv.default_profile(name)
         assert kv.SPEED_MIN <= profile["speed"] <= kv.SPEED_MAX and profile["speed"] in kv.SPEEDS
         assert kv.clean_profile(profile, kv.BASE_PROFILE) == profile, name
-    assert kv.RECOMMENDED_VOICE == "en_US-lessac-medium" and kv.RECOMMENDED_VOICE in kv.VOICE_PROFILES
+    assert kv.RECOMMENDED_VOICE == "en_US-libritts_r-medium" and kv.RECOMMENDED_VOICE in kv.VOICE_PROFILES
     assert kv.piper_knobs(kv.default_profile("en_GB-alan-medium")) == {
         "length_scale": 0.95, "noise_scale": 0.6, "noise_w_scale": 0.7, "volume": 1.0, "sentence_silence": 0.15}
 
@@ -103,7 +103,7 @@ def test_apply_voice_writes_the_knobs_and_keeps_the_profile(config, voices, tmp_
     assert found["profile"] == {"speed": 0.8, "expressiveness": "low", "pause": "long", "volume": 1.0}
     assert kv.piper_values(config) == {"voice": "en_GB-northern_english_male-medium", "voice_ar": "ar_JO-kareem-medium",
                                        "length_scale": "1.25", "noise_scale": "0.45", "noise_w_scale": "0.5",
-                                       "volume": "1.0", "sentence_silence": "0.3"}
+                                       "volume": "1.0", "sentence_silence": "0.3", "voices_dir": voices}
     assert json.load(open(store))["voices"]["en_GB-northern_english_male-medium"]["pause"] == "long"
     assert kv.current_profile(config_path=config, path=store) == found["profile"]
 
@@ -136,10 +136,10 @@ def test_a_broken_saved_entry_falls_back_to_the_default(tmp_path):
 
 
 def test_the_list_puts_the_recommended_voice_first_then_english_and_marks_the_live_one(tmp_path):
-    rows = kv.voice_rows(["ar_JO-kareem-medium", "en_US-lessac-medium", "en_GB-northern_english_male-medium",
+    rows = kv.voice_rows(["ar_JO-kareem-medium", "en_US-libritts_r-medium", "en_GB-northern_english_male-medium",
                           "en_GB-alan-medium"], "en_GB-alan-medium", path=str(tmp_path / "v.json"),
                          live={"speed": 1.1, "expressiveness": "normal", "pause": "normal", "volume": 1.0})
-    assert [r["id"] for r in rows] == ["en_US-lessac-medium", "en_GB-alan-medium",
+    assert [r["id"] for r in rows] == ["en_US-libritts_r-medium", "en_GB-alan-medium",
                                        "en_GB-northern_english_male-medium", "ar_JO-kareem-medium"]
     assert rows[0]["recommended"] and not rows[0]["current"]
     assert rows[1]["current"] and rows[1]["profile"]["speed"] == 1.1

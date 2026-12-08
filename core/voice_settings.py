@@ -401,6 +401,8 @@ VOICE_PROFILES = {
     "en_US-lessac-medium": {"speed": 0.9},
     # 208 wpm at 1.0. A high model (5-10x a medium one's synthesis time); it adds almost no tail of its own, so long.
     "en_US-ryan-high": {"speed": 0.85, "pause": "long"},
+    # The default: trained on LibriTTS-R (CC BY 4.0), a clear, even read at 1.0.
+    "en_US-libritts_r-medium": {},
     "ar_JO-kareem-medium": {},
 }
 RECOMMENDED_VOICE = "en_US-libritts_r-medium"    # LibriTTS-R data: CC BY 4.0
@@ -415,6 +417,7 @@ VOICE_INFO = {  # label, accent, gender
     "en_US-hfc_female-medium": ("HFC female", "American", "female"),
     "en_US-lessac-medium": ("Lessac", "American", "female"),
     "en_US-ryan-high": ("Ryan", "American", "male"),
+    "en_US-libritts_r-medium": ("LibriTTS", "American", "mixed"),
     "ar_JO-kareem-medium": ("Kareem", "Arabic (Jordan)", "male"),
 }
 

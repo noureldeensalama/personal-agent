@@ -12,6 +12,7 @@ def fresh_state(monkeypatch, tmp_path):
     idle for minutes, so a test of the transcribe check would take the unload path instead. Every process call is
     faked: no test starts, finds or stops a real whisper-server."""
     monkeypatch.setattr(stt_server, "_state", {"last_used": 0.0, "unloaded": False})
+    monkeypatch.setattr(stt_server, "ENABLED", True)      # conftest turns it off for every other file
     monkeypatch.setattr(stt_server, "STAMP", str(tmp_path / "stt-last-used"))
     monkeypatch.setattr(stt_server, "MODEL_DIR", str(tmp_path / "models"))
     monkeypatch.setattr(stt_server, "LOG_PATH", str(tmp_path / "whisper-server.log"))
@@ -107,6 +108,7 @@ def test_a_server_that_is_up_but_cannot_transcribe_is_replaced(monkeypatch):
     # And a fresh state: a `started_at` or "checked" stamp left by an earlier test would make this pass an idle
     # unload (kill, no check).
     monkeypatch.setattr(stt_server, "_state", {"last_used": 0.0, "unloaded": False})
+    monkeypatch.setattr(stt_server, "ENABLED", True)      # conftest turns it off for every other file
     import time as _time
     used_now = _time.time() - 60          # used a minute ago: loaded, and quiet enough for a test clip (not mid-talk)
     monkeypatch.setattr(stt_server, "last_used", lambda: used_now)
@@ -302,6 +304,7 @@ def test_a_launch_does_not_load_the_server(monkeypatch):
     import stt_server
     monkeypatch.setattr(stt_server, "running_model", lambda: "")
     monkeypatch.setattr(stt_server, "_state", {"last_used": 0.0, "unloaded": False})
+    monkeypatch.setattr(stt_server, "ENABLED", True)      # conftest turns it off for every other file
     monkeypatch.setattr(stt_server, "last_used", lambda: 1000.0)          # last used long before this launch
     started = []
 

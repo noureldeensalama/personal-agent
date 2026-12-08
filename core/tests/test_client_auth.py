@@ -9,7 +9,7 @@ import pytest
 import client_auth as ca
 
 # An address in the range Tailscale uses, built from the range itself rather than written out.
-TS = str(ca.CGNAT.network_address + 0x0105_0607)
+TS = str(ca.CGNAT.network_address + 0x0005_0607)   # inside the shared range
 TS_OUT = str(ca.CGNAT.broadcast_address + 1)          # the first address past the range
 
 

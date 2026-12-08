@@ -261,7 +261,7 @@ def test_health_carries_the_checks_settings_voice_and_failures(world, monkeypatc
     app_state.HOOKS["settings"] = lambda: {"voice": "af_heart", "mic_mode": "push_to_talk", "spoken_replies": True,
                                            "options": {"mic_mode": ["push_to_talk", "wake_word"]}}
     health = app_state.section("health", NOW)
-    assert set(health) == {"checks", "settings", "voice", "failures", "notes"}
+    assert set(health) == {"checks", "settings", "voice", "failures", "notes", "model"}
     assert health["checks"] == [{"name": "hermes", "ok": True, "detail": "ready"}]
     settings = health["settings"]
     assert settings["agent_name"] == "Juniper"

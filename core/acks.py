@@ -15,7 +15,8 @@ import re
 import subprocess
 
 PHRASES = {
-    "action": ["On it.", "Working on it.", "Okay.", "Sure.", "Doing that now."],
+    # Every phrase appears in one list only: each is one cached clip.
+    "action": ["On it.", "Working on it.", "Will do.", "Starting now.", "Doing that now."],
     "question": ["One moment.", "Looking now.", "Checking now.", "Let me check.", "Just a moment."],
     "chat": ["Okay.", "Sure.", "Got it.", "I see.", "Right."],
     # Said once if a request is still being worked on after a while and nothing else has been said.
