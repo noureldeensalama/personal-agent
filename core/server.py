@@ -244,6 +244,12 @@ class Core:
         turn.text = str(text)
         await self.reply_frame(turn, final=True)
 
+    async def notify(self, text: str, kind: str = "notice", emergency: bool = False) -> None:
+        """A line for the person that is not a reply: a reminder, the morning brief. Every window and phone gets it."""
+        await self.broadcast({"role": "notification", "content": str(text), "kind": kind, "urgent": bool(emergency),
+                              "at": time.time()})
+        app_state.touch("strip", "today")
+
     async def cancel(self, why: str = "cancel") -> bool:
         denied = self.gate.deny_all(by=why)
         stopped = await self.link.interrupt() if self.turn is not None else False
@@ -359,6 +365,7 @@ class Core:
             pass
         finally:
             self.clients.pop(ws, None)
+            app_state.DELTAS.drop(ws)
 
     async def dispatch(self, ws, info: dict, msg: dict) -> None:
         try:
@@ -475,11 +482,15 @@ async def main() -> None:
     core = Core()
     await core.listen()
     core.start_brain()
+    import chores
+    background = [asyncio.ensure_future(app_state.DELTAS.safety_loop()), asyncio.ensure_future(chores.loop(core))]
     stop = asyncio.get_running_loop().create_future()
     for sig in (signal.SIGTERM, signal.SIGINT):
         with contextlib.suppress(NotImplementedError):
             asyncio.get_running_loop().add_signal_handler(sig, lambda: stop.done() or stop.set_result(None))
     await stop
+    for task in background:
+        task.cancel()
     core.gate.deny_all(by="shutdown")
     await core.link.stop()
     with contextlib.suppress(OSError):
