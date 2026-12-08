@@ -406,6 +406,13 @@ export function SettingsContent() {
             </Section>
           )}
 
+          <Section title="Setup" labelId="set-setup">
+            <p className="set-hint">Name, personality, voice, model and key, permissions, and pairing a phone.</p>
+            <button type="button" className="btn" onClick={() => window.dispatchEvent(new Event('pa-setup-open'))}>
+              Run setup again
+            </button>
+          </Section>
+
           <p className="set-about">Personal Agent 0.1. It runs on this computer, with your own model key; nothing leaves it without your yes.</p>
         </div>
       </div>

@@ -504,6 +504,12 @@ def _voice():
     return {"language": str(language), "silence_s": float(voice.get("silence_duration") or 0)}
 
 
+def _model():
+    """{provider, model}: what the agent thinks with (chosen in setup; the key itself is never here)."""
+    live = _hook("settings", {}) or {}
+    return {"provider": str(live.get("provider") or ""), "model": str(live.get("model") or "")}
+
+
 def _no_failures():
     return {"window_s": failures.WINDOW_S, "healed": 0, "needs_you": 0, "by_area": {}, "open": []}
 
@@ -518,7 +524,8 @@ def _health(now, notes):
     out = {"checks": _try(notes, "checks", lambda: _checks(notes), []),
            "settings": _try(notes, "settings", _settings, _no_settings()),
            "voice": _try(notes, "voice", _voice, {"language": "", "silence_s": 0.0}),
-           "failures": _try(notes, "failures", lambda: _failures(now), _no_failures())}
+           "failures": _try(notes, "failures", lambda: _failures(now), _no_failures()),
+           "model": _try(notes, "model", _model, {})}
     others = [line for key in KEYS if key != "health" for line in _NOTES.get(key) or []]
     out["notes"] = list(dict.fromkeys(others + notes))
     return out

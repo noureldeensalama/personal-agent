@@ -301,15 +301,59 @@ class Core:
 
         def prefs():
             p = settings.load()
-            return {"agent_name": settings.agent_name(), "voice": p.get("voice") or "", "mic_mode": p["mic_mode"],
-                    "spoken_replies": bool(p["spoken_replies"]), "provider": p["provider"], "model": p["model"],
-                    "options": {"mic_mode": ["push_to_talk", "wake_word"]}}
+            out = {"agent_name": settings.agent_name(), "voice": p.get("voice") or "", "mic_mode": p["mic_mode"],
+                   "spoken_replies": bool(p["spoken_replies"]), "provider": p["provider"], "model": p["model"],
+                   "options": {"mic_mode": ["push_to_talk", "wake_word"]}}
+            try:
+                import voice_settings
+                import voice_turn
+                voice = voice_turn.current_voice()
+                profile = voice_settings.profile_for(voice)
+                out.update(voice=voice, voice_speed=profile.get("speed"),
+                           voice_expressiveness=profile.get("expressiveness"), voice_pause=profile.get("pause"),
+                           voices=[dict(r, current=r["id"] == voice) for r in voice_turn.voices()])
+                out["options"]["voice"] = [r["id"] for r in out["voices"]]
+            except Exception:  # noqa: BLE001 - no voice pack yet: the settings still show
+                pass
+            return out
+
+        async def set_voice(value):
+            import voice_settings
+            if not voice_settings.valid_piper_voice(str(value or "")):
+                raise ValueError("Pick one of the listed voices.")
+            settings.save(voice=str(value))
+            return ""
+
+        async def set_mic_mode(value):
+            if value not in ("push_to_talk", "wake_word"):
+                raise ValueError("Push-to-talk or wake word.")
+            settings.save(mic_mode=value)
+            return ""
+
+        async def set_spoken_replies(value):
+            if not isinstance(value, bool):
+                raise ValueError("On or off.")
+            settings.save(spoken_replies=value)
+            return ""
+
+        async def voice_set(voice, changes):
+            import voice_settings
+            profile = await asyncio.to_thread(voice_settings.save_profile, voice,
+                                              dict(voice_settings.profile_for(voice), **(changes or {})))
+            settings.save(voice=voice)
+            return {"voice": voice, "profile": profile}
+
+        async def voice_try(voice, changes, text=None, play_it=True):
+            import voice_audition
+            return await asyncio.to_thread(voice_audition.audition, voice, changes, text, play_it=play_it)
 
         app_state.HOOKS.update(
             ask=ask, approve=approve, approvals=self.gate.open_records, chat_history=chat_history, live=live,
             checks=checks, settings=prefs, cancel_turn=lambda *a: self.cancel("cancel"),
             stop_all=lambda *a: self.cancel("stop"),
-            client_of=lambda ws: (self.clients.get(ws) or {}).get("name"), agents=_agents)
+            client_of=lambda ws: (self.clients.get(ws) or {}).get("name"), agents=_agents,
+            set_voice=set_voice, set_mic_mode=set_mic_mode, set_spoken_replies=set_spoken_replies,
+            voice_set=voice_set, voice_try=voice_try)
 
     # ---- clients ------------------------------------------------------------------------------------------------
     async def broadcast(self, frame: dict, exclude=None) -> None:

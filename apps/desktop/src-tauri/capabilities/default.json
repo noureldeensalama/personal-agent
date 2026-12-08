@@ -1,13 +1,16 @@
 {
   "identifier": "default",
   "description": "Personal Agent main window",
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "core:event:default",
     "core:window:default",
     "core:window:allow-show",
     "core:window:allow-set-focus",
-    "global-shortcut:default"
+    "global-shortcut:default",
+    "core:window:allow-set-title"
   ]
 }

@@ -5,7 +5,10 @@ import './app.css';
 import './life.css';
 import './chat.css';
 import Shell from './Shell.jsx';
-import { connect } from './socket.js';
+import Wizard from './setup/Wizard.jsx';
+import { setupRequest } from './setup/setupApi.js';
+import { ask } from './ask.js';
+import { connect, socket } from './socket.js';
 import { appStore } from './store.js';
 import { assistantName } from './assistant.js';
 
@@ -38,7 +41,7 @@ class Boundary extends React.Component {
       <div className="crash" role="alert">
         <h1>This window hit an error</h1>
         <p>{assistantName()} itself is still running; nothing in flight was lost.</p>
-        <button type="button" className="btn btn-plain" onClick={() => this.setState(s => ({ error: null, key: s.key + 1 }))}>Reload the window</button>
+        <button type="button" className="btn" onClick={() => this.setState(s => ({ error: null, key: s.key + 1 }))}>Reload the window</button>
         <pre>{String(this.state.error?.stack || this.state.error).slice(0, 1200)}</pre>
       </div>
     );
@@ -46,7 +49,39 @@ class Boundary extends React.Component {
 }
 
 applyTheme();
-createRoot(document.getElementById('root')).render(<Boundary><Shell /></Boundary>);
+// First run: the setup wizard covers the window until setup is finished or put off. Settings opens it again
+// with the `pa-setup-open` event. `?setup=1` forces it for design work.
+export const SETUP_OPEN = 'pa-setup-open';
+
+function Root() {
+  const [setup, setSetup] = React.useState(false);
+  React.useEffect(() => {
+    let asked = false;
+    const check = () => {
+      if (asked) return;
+      asked = true;
+      setupRequest('state').then(out => { if (!out.error && !out.setup_done) setSetup(true); });
+    };
+    let off = () => {};
+    const hook = () => {
+      if (!socket.transport) { setTimeout(hook, 200); return; }
+      off = socket.listen(frame => { if (frame?.role === 'system' && frame.content === 'authed') check(); });
+    };
+    hook();
+    try { if (new URLSearchParams(window.location.search).get('setup') === '1') setSetup(true); } catch {}
+    const open = () => setSetup(true);
+    window.addEventListener(SETUP_OPEN, open);
+    return () => { off(); window.removeEventListener(SETUP_OPEN, open); };
+  }, []);
+  return (
+    <>
+      <Shell />
+      {setup ? <Wizard onClose={() => setSetup(false)} onAsk={text => ask(text)} /> : null}
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<Boundary><Root /></Boundary>);
 connect().catch(error => {
   appStore.patch({ link: 'offline', error: String(error?.message || error) });
 });

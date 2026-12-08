@@ -396,6 +396,7 @@
 .check-bad .check-detail { color: var(--red); }
 /* The last line of Settings: who it is. */
 .set-about { margin: var(--s-3) 0 0; color: var(--text-faint); font-size: var(--t-1); }
+.set-hint { margin: 0 0 var(--s-2); color: var(--text-dim); font-size: var(--t-1); }
 
 /* The strip */
 .strip { min-width: 0; display: flex; flex-direction: column; background: var(--app-strip); border-left: 1px solid var(--hairline); min-height: 0; }
