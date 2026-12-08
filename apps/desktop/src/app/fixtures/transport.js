@@ -32,6 +32,43 @@ function nameParam() {
   try { return new URLSearchParams(globalThis.location?.search || '').get('name') || ''; } catch { return ''; }
 }
 
+// The setup wizard's answers in design mode: synthetic, nothing is saved.
+const PRESETS = [
+  { id: 'professional', label: 'Professional', sample: 'Done. I moved the three invoices to Finance and renamed them by date.' },
+  { id: 'friendly', label: 'Friendly', sample: 'All set! Your three invoices are in Finance now, named by date.' },
+  { id: 'witty', label: 'Witty', sample: 'Invoices filed, named by date, and alphabetised for good measure. Well, dated.' },
+  { id: 'calm', label: 'Calm', sample: "That's taken care of. The three invoices are in Finance, each named by its date." },
+];
+function setupAnswer(f) {
+  const base = { agent_name: 'Personal Agent', personality: 'friendly', personality_custom: '', voice: '',
+    mic_mode: 'push_to_talk', provider: '', model: '', has_key: false, setup_done: false, setup_step: 1, presets: PRESETS };
+  switch (f.op) {
+    case 'state': case 'name': case 'voice': return { ...base, ...(f.name ? { agent_name: f.name } : {}) };
+    case 'preview': case 'personality': return { ...base, preview: f.preset === 'custom'
+      ? `Your agent will talk like this: ${f.custom || '…'}` : (PRESETS.find(p => p.id === f.preset) || PRESETS[1]).sample };
+    case 'voices': return { installed: true, voices: [
+      { id: 'en_US-libritts_r-medium', label: 'LibriTTS', accent: 'American', gender: 'mixed', installed: true },
+      { id: 'en_US-amy-medium', label: 'Amy', accent: 'American', gender: 'female', installed: true },
+      { id: 'en_GB-alan-medium', label: 'Alan', accent: 'British', gender: 'male', installed: false }] };
+    case 'voice_sample': return { ok: false, error: 'Samples play in the app, not in design mode.' };
+    case 'providers': return { providers: [
+      { id: 'openrouter', label: 'OpenRouter', needs_key: true, hint: 'sk-or-…', has_key: false },
+      { id: 'anthropic', label: 'Anthropic', needs_key: true, hint: 'sk-ant-…', has_key: false },
+      { id: 'openai', label: 'OpenAI', needs_key: true, hint: 'sk-…', has_key: false },
+      { id: 'ollama', label: 'Ollama (local)', needs_key: false, hint: '', has_key: false }] };
+    case 'provider_test': return f.key ? { ok: true, models: ['example/model-large', 'example/model-small'], default_model: 'example/model-large' }
+      : { ok: false, error: 'Paste your key first.' };
+    case 'provider_save': return { ...base, provider: f.provider, model: f.model };
+    case 'permissions': return { permissions: [
+      { id: 'microphone', title: 'Microphone', why: 'So you can talk to it with push-to-talk. Audio stays on this computer.' },
+      { id: 'accessibility', title: 'Accessibility', why: 'So it can click and type in apps for you, after you approve.' },
+      { id: 'screen', title: 'Screen Recording', why: 'So it can see the window it is working in. Nothing is uploaded unless a task needs it.' }] };
+    case 'pair': return { error: 'Pairing needs the running agent.' };
+    case 'finish': return { ...base, setup_done: true, suggestion: 'Open the Downloads folder and tell me the three biggest files.' };
+    default: return { ok: true };
+  }
+}
+
 export async function fixtureTransport(name = '1') {
   let frameCb = () => {};
   const listeners = new Set();
@@ -188,7 +225,8 @@ export async function fixtureTransport(name = '1') {
     },
     send(f) {
       if (name === 'offline') return false;
-      if (f.cmd === 'app_state') later(() => emit({ role: 'app_state', data: state }));
+      if (f.cmd === 'setup') later(() => emit({ role: 'setup', op: f.op, id: f.id, ...setupAnswer(f) }));
+      else if (f.cmd === 'app_state') later(() => emit({ role: 'app_state', data: state }));
       else if (f.cmd === 'app_get') {
         later(() => {
           const data = built.items[f.what]?.[f.id] || built.make?.[f.what]?.(f.id) || null;

@@ -67,8 +67,9 @@
   height: 112px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 34% 30%, color-mix(in oklab, var(--orb-from) 35%, white) 0%, transparent 38%),
-    radial-gradient(circle at 50% 50%, var(--orb-from) 0%, color-mix(in oklab, var(--orb-from), var(--orb-to)) 48%, var(--orb-to) 100%);
+    radial-gradient(ellipse 34% 24% at 36% 30%, color-mix(in oklab, white 55%, transparent) 0%, transparent 100%),
+    radial-gradient(circle at 36% 32%, color-mix(in oklab, var(--orb-from) 70%, white) 0%, var(--orb-from) 30%,
+                    color-mix(in oklab, var(--orb-from), var(--orb-to)) 66%, var(--orb-to) 100%);
   box-shadow: 0 10px 40px -8px color-mix(in oklab, var(--orb-to) 55%, transparent),
               0 2px 10px color-mix(in oklab, var(--orb-from) 25%, transparent);
   animation: su-breathe 5.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;

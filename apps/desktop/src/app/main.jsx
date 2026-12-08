@@ -55,6 +55,7 @@ export const SETUP_OPEN = 'pa-setup-open';
 
 function Root() {
   const [setup, setSetup] = React.useState(false);
+  const [startAt, setStartAt] = React.useState(0);
   React.useEffect(() => {
     let asked = false;
     const check = () => {
@@ -68,7 +69,10 @@ function Root() {
       off = socket.listen(frame => { if (frame?.role === 'system' && frame.content === 'authed') check(); });
     };
     hook();
-    try { if (new URLSearchParams(window.location.search).get('setup') === '1') setSetup(true); } catch {}
+    try {
+      const forced = new URLSearchParams(window.location.search).get('setup');
+      if (forced) { setStartAt(Math.max(0, Number(forced) - 1) || 0); setSetup(true); }   // ?setup=3 opens step 3
+    } catch {}
     const open = () => setSetup(true);
     window.addEventListener(SETUP_OPEN, open);
     return () => { off(); window.removeEventListener(SETUP_OPEN, open); };
@@ -76,7 +80,7 @@ function Root() {
   return (
     <>
       <Shell />
-      {setup ? <Wizard onClose={() => setSetup(false)} onAsk={text => ask(text)} /> : null}
+      {setup ? <Wizard startAt={startAt} onClose={() => setSetup(false)} onAsk={text => ask(text)} /> : null}
     </>
   );
 }

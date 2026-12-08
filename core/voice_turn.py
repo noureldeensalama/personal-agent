@@ -59,8 +59,10 @@ def current_voice() -> str:
 
 def voices() -> list:
     rows = voice_settings.piper_payload(voice_settings.installed_piper_voices(), current_voice())["voices"]
-    return [{"id": r["name"], "label": r["label"], "accent": r["accent"], "gender": r["gender"],
-             "installed": r["installed"], "featured": r["featured"], "engine": "piper"} for r in rows]
+    out = [{"id": r["name"], "label": r["label"], "accent": r["accent"], "gender": r["gender"],
+            "installed": r["installed"], "featured": r["featured"], "engine": "piper"} for r in rows]
+    # The recommended voice first, then the ones already downloaded, then the rest in their usual order.
+    return sorted(out, key=lambda v: (v["id"] != DEFAULT_PIPER_VOICE, not v["installed"]))
 
 
 def _wav_ok(data: bytes) -> bool:

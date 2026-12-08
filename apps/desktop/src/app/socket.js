@@ -263,7 +263,9 @@ export function wantsFixture() {
   if (typeof window === 'undefined') return true;
   let q = '';
   try { q = new URLSearchParams(window.location.search).get('fixture') || ''; } catch {}
-  return q !== '' || !hasTauri();
+  let token = '';
+  try { token = new URLSearchParams(window.location.search).get('token') || ''; } catch {}
+  return q !== '' || (!hasTauri() && !token);       // ?token= in a plain browser talks to the real core
 }
 
 export async function connect(store = appStore) {
