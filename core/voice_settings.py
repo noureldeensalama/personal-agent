@@ -403,7 +403,7 @@ VOICE_PROFILES = {
     "en_US-ryan-high": {"speed": 0.85, "pause": "long"},
     "ar_JO-kareem-medium": {},
 }
-RECOMMENDED_VOICE = "en_US-lessac-medium"
+RECOMMENDED_VOICE = "en_US-libritts_r-medium"    # LibriTTS-R data: CC BY 4.0
 VOICE_INFO = {  # label, accent, gender
     "en_GB-alan-medium": ("Alan", "British", "male"),
     "en_GB-alba-medium": ("Alba", "Scottish", "female"),

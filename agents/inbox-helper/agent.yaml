@@ -1,0 +1,6 @@
+name: inbox-helper
+title: Inbox helper
+description: Drafts email replies in your voice and sends them only after you approve each one.
+tools: [pa_send_email, pa_send_copy_open, pa_memory, read_file]
+model: ""
+approval: always     # always = every send waits for your OK, even a reply you asked for

@@ -112,7 +112,7 @@ chmod -R go-rwx "$HERMES_HOME_DIR"
 # ---- 3. the core ---------------------------------------------------------------------------------------------------
 say "Installing the core"
 rsync -a --delete --exclude '__pycache__' --exclude 'tests' "$REPO/core/" "$RUNTIME/core/"
-rsync -a --delete "$REPO/agents/" "$RUNTIME/agents/" 2>/dev/null || true
+rsync -a --delete "$REPO/agents/" "$RUNTIME/agents/"
 mkdir -p "$PA_HOME/bin"
 install -m 755 "$REPO/scripts/pa" "$PA_HOME/bin/pa"
 

@@ -1,0 +1,6 @@
+name: desk-assistant
+title: Desk assistant
+description: Does hands-on tasks on your computer, like renaming files or filling a form, and asks before anything is submitted.
+tools: [computer_use, terminal, read_file, write_file, pa_files, pa_apps]
+model: ""
+approval: risky

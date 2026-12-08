@@ -91,7 +91,7 @@ METRICS_CAP_BYTES = 1024 * 1024
 DAEMON_LOG_CAP_BYTES = 2 * 1024 * 1024
 # 0: a reply that finds the daemon down does not start it (tests, benchmarks; the core still starts it).
 AUTOSTART = os.environ.get("PA_KOKORO_AUTOSTART", "1") != "0"
-PIPER_FALLBACK_VOICE = "en_US-lessac-medium"
+PIPER_FALLBACK_VOICE = "en_US-libritts_r-medium"
 # What a fetch downloads besides the voice: the model's config and weights.
 MODEL_FILES = ("config.json", "kokoro-v1_0.pth")
 

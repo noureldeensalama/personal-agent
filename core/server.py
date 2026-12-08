@@ -251,6 +251,10 @@ class Core:
 
     # ---- app document ---------------------------------------------------------------------------------------------
     def wire_app_state(self) -> None:
+        def _agents():
+            import agents
+            return agents.listing()
+
         async def ask(text, ws=None, images=()):
             turn_id = f"app-{uuid.uuid4().hex[:12]}"
             asyncio.ensure_future(self.run_turn(text, origin="app", ws=ws, turn_id=turn_id))
@@ -287,7 +291,7 @@ class Core:
             ask=ask, approve=approve, approvals=self.gate.open_records, chat_history=chat_history, live=live,
             checks=checks, settings=prefs, cancel_turn=lambda *a: self.cancel("cancel"),
             stop_all=lambda *a: self.cancel("stop"),
-            client_of=lambda ws: (self.clients.get(ws) or {}).get("name"))
+            client_of=lambda ws: (self.clients.get(ws) or {}).get("name"), agents=_agents)
 
     # ---- clients ------------------------------------------------------------------------------------------------
     async def broadcast(self, frame: dict, exclude=None) -> None:
@@ -409,6 +413,19 @@ class Core:
             if self.link.alive:
                 await self.link.new_session()
             await ws.send(json.dumps({"role": "system", "content": "new session"}))
+        elif cmd == "agents":
+            import agents
+            await ws.send(json.dumps({"role": "agents", "agents": agents.listing()}))
+        elif cmd == "agent_toggle":
+            if info["kind"] == "phone":
+                return
+            import agents
+            try:
+                out = agents.set_enabled(str(msg.get("name") or ""), bool(msg.get("on")))
+            except ValueError as exc:
+                await ws.send(json.dumps({"role": "agents", "error": str(exc), "agents": agents.listing()}))
+                return
+            await self.broadcast({"role": "agents", "changed": out, "agents": agents.listing()})
         elif cmd == "ping":
             await ws.send(json.dumps({"role": "system", "content": "pong"}))
 
