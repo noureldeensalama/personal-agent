@@ -31,11 +31,14 @@ cd personal-agent
 
 The app opens on a six-step setup: name, personality, voice, brain (provider + key + model), permissions, and pairing your phone. Every step can be skipped and redone later from Settings.
 
-Local voice is a separate download (about 400 MB):
+Local voice is a separate download (about 400 MB). Click **Install voice** in the setup's voice step, or run:
 
 ```bash
 ~/.personal-agent/bin/pa voice install
 ```
+
+Setup tests your key the moment you paste it (a free, read-only call to the provider) and picks a
+recommended model, so the brain step is usually one paste and one click.
 
 Other commands: `pa start`, `pa stop`, `pa status`, `pa logs`, `pa doctor`, `pa computer-use install`, `pa uninstall`.
 

@@ -8,6 +8,7 @@ each voice keeps its own license, listed in THIRD_PARTY_NOTICES.md.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,13 @@ import stt_server
 import voice_settings
 
 PIPER_PACKAGES = ("piper-tts>=1.2", "huggingface_hub>=0.24")
+# The app starts the core from launchd, whose PATH has no Homebrew or user tools: look where they usually are.
+_EXTRA_PATHS = ("/opt/homebrew/bin", "/usr/local/bin", os.path.expanduser("~/.local/bin"), os.path.expanduser("~/.cargo/bin"))
+
+
+def find(tool: str):
+    return shutil.which(tool) or next((os.path.join(d, tool) for d in _EXTRA_PATHS
+                                       if os.access(os.path.join(d, tool), os.X_OK)), None)
 
 
 def say(line: str) -> None:
@@ -25,11 +33,12 @@ def say(line: str) -> None:
 def ensure_whisper() -> None:
     if stt_server.binary():
         return
-    if sys.platform != "darwin" or not shutil.which("brew"):
+    brew = find("brew")
+    if sys.platform != "darwin" or not brew:
         raise SystemExit("Install whisper.cpp's server (whisper-server) and run this again: "
                          "https://github.com/ggml-org/whisper.cpp")
     say("Installing whisper.cpp (Homebrew)")
-    subprocess.run(["brew", "install", "whisper-cpp"], check=True)
+    subprocess.run([brew, "install", "whisper-cpp"], check=True)
 
 
 def ensure_whisper_model() -> None:
@@ -46,7 +55,7 @@ def ensure_piper() -> None:
         import huggingface_hub  # noqa: F401
     except ImportError:
         say("Installing Piper")
-        uv = shutil.which("uv")
+        uv = find("uv")
         cmd = ([uv, "pip", "install", "--python", sys.executable] if uv
                else [sys.executable, "-m", "pip", "install"]) + list(PIPER_PACKAGES)
         subprocess.run(cmd, check=True)

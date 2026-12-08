@@ -69,6 +69,39 @@ def _write_model_config(provider_id: str, model: str) -> None:
         yaml.safe_dump(config, fh, sort_keys=False)
 
 
+_VOICE_JOB: dict = {"task": None}
+
+
+async def _voice_install(core) -> dict:
+    """Run `voice_install.py` in the background and stream its progress to the windows as
+    {"role": "setup", "op": "voice_progress", "line"} frames, then {"op": "voice_installed", "ok", "error"}."""
+    job = _VOICE_JOB.get("task")
+    if job is not None and not job.done():
+        return {"ok": True, "running": True}
+
+    async def run():
+        import os
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "voice_install.py")
+        proc = await asyncio.create_subprocess_exec(sys.executable, script, stdout=asyncio.subprocess.PIPE,
+                                                    stderr=asyncio.subprocess.STDOUT)
+        last = ""
+        while True:
+            raw = await proc.stdout.readline()
+            if not raw:
+                break
+            line = raw.decode("utf-8", "replace").strip()
+            if line.startswith("==>"):
+                last = line[3:].strip()
+                await core.broadcast({"role": "setup", "op": "voice_progress", "line": last})
+        code = await proc.wait()
+        await core.broadcast({"role": "setup", "op": "voice_installed", "ok": code == 0,
+                              "error": "" if code == 0 else
+                              "The download stopped (slow or no internet?). Try again; it picks up what it has."})
+
+    _VOICE_JOB["task"] = asyncio.ensure_future(run())
+    return {"ok": True, "running": True}
+
+
 async def handle(core, msg: dict) -> dict:
     op = str(msg.get("op") or "state")
     if op == "state":
@@ -106,6 +139,9 @@ async def handle(core, msg: dict) -> dict:
             changes["mic_mode"] = msg["mic_mode"]
         settings.save(**changes)
         return _state()
+
+    if op == "voice_install":
+        return await _voice_install(core)
 
     if op == "voice_sample":
         import voice_turn

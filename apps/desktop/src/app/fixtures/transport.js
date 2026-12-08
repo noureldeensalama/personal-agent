@@ -39,14 +39,22 @@ const PRESETS = [
   { id: 'witty', label: 'Witty', sample: 'Invoices filed, named by date, and alphabetised for good measure. Well, dated.' },
   { id: 'calm', label: 'Calm', sample: "That's taken care of. The three invoices are in Finance, each named by its date." },
 ];
-function setupAnswer(f) {
+let voiceReady = false;
+function setupAnswer(f, emitLater) {
   const base = { agent_name: 'Personal Agent', personality: 'friendly', personality_custom: '', voice: '',
     mic_mode: 'push_to_talk', provider: '', model: '', has_key: false, setup_done: false, setup_step: 1, presets: PRESETS };
   switch (f.op) {
     case 'state': case 'name': case 'voice': return { ...base, ...(f.name ? { agent_name: f.name } : {}) };
     case 'preview': case 'personality': return { ...base, preview: f.preset === 'custom'
       ? `Your agent will talk like this: ${f.custom || '…'}` : (PRESETS.find(p => p.id === f.preset) || PRESETS[1]).sample };
-    case 'voices': return { installed: true, voices: [
+    case 'voice_install': {
+      // Design mode plays the real install's progress lines, then reports it done.
+      const lines = ['Downloading the speech-to-text model (small-q5_1)', 'Installing Piper', 'Downloading the default voice (en_US-libritts_r-medium)'];
+      lines.forEach((line, i) => emitLater({ role: 'setup', op: 'voice_progress', line }, 900 * (i + 1)));
+      emitLater({ role: 'setup', op: 'voice_installed', ok: true }, 900 * (lines.length + 1), () => { voiceReady = true; });
+      return { ok: true, running: true };
+    }
+    case 'voices': return { installed: voiceReady, voices: [
       { id: 'en_US-libritts_r-medium', label: 'LibriTTS', accent: 'American', gender: 'mixed', installed: true },
       { id: 'en_US-amy-medium', label: 'Amy', accent: 'American', gender: 'female', installed: true },
       { id: 'en_GB-alan-medium', label: 'Alan', accent: 'British', gender: 'male', installed: false }] };
@@ -225,7 +233,7 @@ export async function fixtureTransport(name = '1') {
     },
     send(f) {
       if (name === 'offline') return false;
-      if (f.cmd === 'setup') later(() => emit({ role: 'setup', op: f.op, id: f.id, ...setupAnswer(f) }));
+      if (f.cmd === 'setup') later(() => emit({ role: 'setup', op: f.op, id: f.id, ...setupAnswer(f, (frame, ms, then) => setTimeout(() => { then?.(); emit(frame); }, ms)) }));
       else if (f.cmd === 'app_state') later(() => emit({ role: 'app_state', data: state }));
       else if (f.cmd === 'app_get') {
         later(() => {

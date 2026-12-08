@@ -2,6 +2,7 @@
 // Everything is saved as it is chosen (the core writes it), so closing halfway loses nothing.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { STEPS, onPaired, setupRequest } from './setupApi.js';
+import { socket } from '../socket.js';
 import './setup.css';
 
 const PROVIDER_HELP = {
@@ -11,10 +12,11 @@ const PROVIDER_HELP = {
   ollama: 'Models running on this computer. Install Ollama and pull a model first.',
 };
 
-function Orb({ name, state = 'idle' }) {
+function Orb({ name, state = 'idle', pulse = 0 }) {
   return (
     <div className={`su-orb su-orb--${state}`} aria-hidden="true">
-      <div className="su-orb-core" />
+      <div className="su-orb-glow" />
+      <div className="su-orb-core" key={pulse} data-pulse={pulse ? '1' : undefined} />
       <div className="su-orb-caption">{name || 'Personal Agent'}</div>
     </div>
   );
@@ -135,15 +137,31 @@ function VoiceStep({ state, onSaved, nav }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const audio = useRef(null);
+  const [progress, setProgress] = useState('');
+  const load = () => setupRequest('voices').then(out => {
+    if (out.error) return setError(out.error);
+    setVoices(out.voices || []);
+    setInstalled(out.installed !== false);
+    setVoice(v => v || (out.voices || []).find(x => x.installed)?.id || (out.voices || [])[0]?.id || '');
+  });
   useEffect(() => {
-    setupRequest('voices').then(out => {
-      if (out.error) return setError(out.error);
-      setVoices(out.voices || []);
-      setInstalled(out.installed !== false);
-      if (!voice) setVoice((out.voices || []).find(v => v.installed)?.id || (out.voices || [])[0]?.id || '');
+    load();
+    const off = socket.listen(frame => {
+      if (frame?.role !== 'setup') return;
+      if (frame.op === 'voice_progress') setProgress(frame.line || 'Installing…');
+      if (frame.op === 'voice_installed') {
+        setProgress('');
+        if (frame.ok) load(); else setError(frame.error || 'The voice install stopped.');
+      }
     });
-    return () => audio.current?.pause();
+    return () => { off(); audio.current?.pause(); };
   }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  async function install() {
+    setError('');
+    setProgress('Starting…');
+    const out = await setupRequest('voice_install');
+    if (out.error) { setProgress(''); setError(out.error); }
+  }
   async function play(id) {
     setError('');
     setPlaying(id);
@@ -168,9 +186,15 @@ function VoiceStep({ state, onSaved, nav }) {
       <h1>Pick a voice</h1>
       <p className="su-lede">Voices run on this computer. What you say is transcribed here too; no audio is uploaded.</p>
       {!installed ? (
-        <div className="su-note">
-          <p>The local voice pack is not installed yet (about 400 MB). Run this in Terminal, then come back:</p>
-          <code className="su-code">~/.personal-agent/bin/pa voice install</code>
+        <div className="su-note su-install">
+          <div>
+            <p className="su-install-title">Local voice isn't installed yet</p>
+            <p>About 400 MB: a speech-to-text model and one voice. Everything stays on this computer.</p>
+            {progress ? <p className="su-progress" aria-live="polite"><span className="su-spinner" aria-hidden="true" />{progress}</p> : null}
+          </div>
+          <button type="button" className="su-btn su-btn-primary" disabled={!!progress} onClick={install}>
+            {progress ? 'Installing…' : 'Install voice'}
+          </button>
         </div>
       ) : null}
       {voices === null ? <p className="su-quiet">Loading voices…</p> : (
@@ -220,9 +244,9 @@ function BrainStep({ state, onSaved, nav }) {
   const current = providers.find(p => p.id === provider);
   const needsKey = current ? current.needs_key : true;
   function choose(id) { setProvider(id); setTest(null); setKey(''); setModel(''); setError(''); }
-  async function runTest() {
+  async function runTest(withKey) {
     setBusy('test'); setError('');
-    const out = await setupRequest('provider_test', { provider, key });
+    const out = await setupRequest('provider_test', { provider, key: typeof withKey === 'string' ? withKey : key });
     setBusy('');
     setTest(out);
     if (out.ok) {
@@ -234,6 +258,7 @@ function BrainStep({ state, onSaved, nav }) {
   async function submit(e) {
     e.preventDefault();
     if (!test?.ok) return runTest();
+
     setBusy('save');
     const out = await setupRequest('provider_save', { provider, model });
     setBusy('');
@@ -260,15 +285,16 @@ function BrainStep({ state, onSaved, nav }) {
           <span>API key</span>
           <div className="su-inline">
             <input type="password" value={key} autoComplete="off" spellCheck={false}
+              onPaste={e => { const pasted = e.clipboardData.getData('text').trim(); if (pasted) setTimeout(() => runTest(pasted), 0); }}
               placeholder={current?.has_key ? 'Saved. Paste a new one to replace it.' : (current?.hint || 'Paste your key')}
               onChange={e => { setKey(e.target.value); setTest(null); }} />
-            <button type="button" className="su-btn" disabled={busy === 'test' || (!key && !current?.has_key)} onClick={runTest}>
+            <button type="button" className="su-btn" disabled={busy === 'test' || (!key && !current?.has_key)} onClick={() => runTest()}>
               {busy === 'test' ? 'Testing…' : 'Test'}
             </button>
           </div>
         </label>
       ) : (
-        <button type="button" className="su-btn" disabled={busy === 'test'} onClick={runTest}>{busy === 'test' ? 'Checking…' : 'Find local models'}</button>
+        <button type="button" className="su-btn" disabled={busy === 'test'} onClick={() => runTest()}>{busy === 'test' ? 'Checking…' : 'Find local models'}</button>
       )}
       {test ? (
         test.ok
@@ -279,7 +305,9 @@ function BrainStep({ state, onSaved, nav }) {
         <label className="su-field">
           <span>Model</span>
           <select value={model} onChange={e => setModel(e.target.value)}>
-            {test.models.map(m => <option key={m} value={m}>{m}</option>)}
+            {[...test.models].sort((a, b) => (b === test.default_model) - (a === test.default_model)).map(m => (
+              <option key={m} value={m}>{m === test.default_model ? `${m} (recommended)` : m}</option>
+            ))}
           </select>
         </label>
       ) : null}
@@ -294,7 +322,16 @@ function BrainStep({ state, onSaved, nav }) {
 function PermissionsStep({ nav }) {
   const [rows, setRows] = useState([]);
   const [opened, setOpened] = useState({});
-  useEffect(() => { setupRequest('permissions').then(out => setRows(out.permissions || [])); }, []);
+  const [mic, setMic] = useState('');
+  useEffect(() => {
+    setupRequest('permissions').then(out => setRows(out.permissions || []));
+    // The microphone is the one permission a window can read itself; the other two are asked of the helper later.
+    let status = null;
+    navigator.permissions?.query({ name: 'microphone' }).then(st => {
+      status = st; setMic(st.state); st.onchange = () => setMic(st.state);
+    }).catch(() => {});
+    return () => { if (status) status.onchange = null; };
+  }, []);
   async function open(id) {
     await setupRequest('open_settings', { pane: id });
     setOpened(o => ({ ...o, [id]: true }));
@@ -310,9 +347,11 @@ function PermissionsStep({ nav }) {
               <strong>{r.title}</strong>
               <p>{r.why}</p>
             </div>
-            <button type="button" className="su-btn su-btn-small" onClick={() => open(r.id)}>
-              {opened[r.id] ? 'Opened' : 'Open Settings'}
-            </button>
+            {r.id === 'microphone' && mic === 'granted'
+              ? <span className="su-granted"><span className="su-tick" aria-hidden="true" />Allowed</span>
+              : <button type="button" className="su-btn su-btn-small" onClick={() => open(r.id)}>
+                  {opened[r.id] ? 'Opened' : 'Open Settings'}
+                </button>}
           </li>
         ))}
       </ul>
@@ -364,6 +403,7 @@ function Done({ state, onClose, onAsk }) {
   const name = state.agent_name || 'Personal Agent';
   return (
     <div className="su-step su-done">
+      <div className="su-bloom" aria-hidden="true" />
       <h1>Say hi to {name}</h1>
       <p className="su-lede">Hold <kbd>Option</kbd>+<kbd>Space</kbd> to talk, or type below. Anything it would send, submit or delete waits for your OK.</p>
       {suggestion ? (
@@ -384,15 +424,17 @@ export default function Wizard({ onClose, onAsk, startAt = 0 }) {
   const [state, setState] = useState(null);
   const [step, setStep] = useState(startAt);
   const [previewName, setPreviewName] = useState('');
+  const [dir, setDir] = useState('fwd');
+  const [pulse, setPulse] = useState(0);
   useEffect(() => {
     setupRequest('state').then(out => {
       setState(out.error ? { presets: [] } : out);
     });
   }, []);
   const nav = useMemo(() => ({
-    next: () => setStep(s => Math.min(s + 1, STEPS.length)),
-    back: () => setStep(s => Math.max(s - 1, 0)),
-    preview: setPreviewName,
+    next: () => { setDir('fwd'); setStep(s => Math.min(s + 1, STEPS.length)); },
+    back: () => { setDir('back'); setStep(s => Math.max(s - 1, 0)); },
+    preview: value => { setPreviewName(value); setPulse(p => p + 1); },
   }), []);
   if (!state) return <div className="su-shell su-loading"><Orb state="thinking" /></div>;
   const saved = next => setState(s => ({ ...s, ...next }));
@@ -402,17 +444,17 @@ export default function Wizard({ onClose, onAsk, startAt = 0 }) {
   return (
     <div className="su-shell">
       <aside className="su-rail">
-        <Orb name={name} state={step === STEPS.length ? 'speaking' : 'idle'} />
+        <Orb name={name} state={step === STEPS.length ? 'speaking' : 'idle'} pulse={pulse} />
         <ol className="su-steps" aria-label="Setup steps">
           {STEPS.map((s, i) => (
             <li key={s.id} className={i === step ? 'is-now' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>
-              <button type="button" onClick={() => setStep(i)}>{s.title}</button>
+              <button type="button" onClick={() => { setDir(i < step ? 'back' : 'fwd'); setStep(i); }}>{s.title}</button>
             </li>
           ))}
         </ol>
         <button type="button" className="su-btn su-btn-quiet su-later" onClick={onClose}>Set up later</button>
       </aside>
-      <main className="su-main">
+      <main className={`su-main su-dir-${dir}`}>
         {Current
           ? <Current key={step} state={{ ...state, agent_name: name }} onSaved={saved} nav={nav} />
           : <Done state={{ ...state, agent_name: name }} onClose={onClose} onAsk={text => { onAsk?.(text); onClose(); }} />}

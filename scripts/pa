@@ -30,6 +30,8 @@ case "$cmd" in
     echo "core did not answer on port $PORT within 30 s; see: pa logs" >&2; exit 1 ;;
   stop)
     launchctl kill TERM "$DOMAIN/$LABEL" 2>/dev/null || true
+    for _ in $(seq 1 30); do listening || break; sleep 0.5; done      # wait until the port is free
+    if listening; then echo "core is still shutting down" >&2; exit 1; fi
     echo "core stopped" ;;
   restart)
     "$0" stop; sleep 1; "$0" start ;;
