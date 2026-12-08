@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Today's 3: the three things for the user's day, picked each morning by a rule in code.
+
+Thin entry point; the helper lives in personal_agent/today3.py.
+"""
+import os
+import sys
+
+# The agent's shell may find an older system python3 first; the plugin is written for the Python of Personal Agent's
+# own Hermes venv (3.11+), so re-run there when this one is older.
+PA_HOME = os.environ.get("PA_HOME") or os.path.expanduser("~/.personal-agent")
+HERMES_PYTHON = os.path.join(PA_HOME, "hermes", "venv", "bin", "python3")
+if sys.version_info < (3, 11) and os.path.exists(HERMES_PYTHON):
+    os.execv(HERMES_PYTHON, [HERMES_PYTHON, os.path.realpath(__file__), *sys.argv[1:]])
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+from personal_agent import today3, verbs  # noqa: E402
+
+if __name__ == "__main__":
+    # A guessed verb gets the closest real one and its usage line, not the whole help (personal_agent/verbs.py).
+    sys.exit(verbs.run("today3", today3.main, sys.argv[1:], today3.USAGE, extra=()))

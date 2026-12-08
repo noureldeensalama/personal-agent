@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""The user's apps through their APIs (Composio): look and draft only; nothing here sends, posts, changes or pays.
+
+    apps status                    is Composio logged in on this machine
+    apps search "USE CASE"         find the tool slug for a job ("list unread gmail", "calendar events this week")
+    apps schema SLUG               the inputs a tool takes
+    apps run SLUG '{JSON}'         run a read-only or draft tool (LIST/GET/SEARCH/FETCH.../CREATE_..._DRAFT)
+    apps connect APP               the page the user opens to link an app (gmail, googlecalendar, github, notion...)
+
+A tool that would send, post, create, change, delete, charge or invite is refused: anything that goes out needs the
+user's approval through the agent's senders.
+"""
+import os
+import sys
+
+# The agent's shell may find an older system python3 first; the plugin is written for the Python of Personal Agent's
+# own Hermes venv (3.11+), so re-run there when this one is older.
+PA_HOME = os.environ.get("PA_HOME") or os.path.expanduser("~/.personal-agent")
+HERMES_PYTHON = os.path.join(PA_HOME, "hermes", "venv", "bin", "python3")
+if sys.version_info < (3, 11) and os.path.exists(HERMES_PYTHON):
+    os.execv(HERMES_PYTHON, [HERMES_PYTHON, os.path.realpath(__file__), *sys.argv[1:]])
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+from personal_agent import apps, verbs  # noqa: E402
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return 0
+    verb, rest = argv[0], argv[1:]
+    try:
+        if verb == "status":
+            print("logged in" if apps.logged_in() else apps.NOT_LOGGED_IN)
+        elif verb == "search" and rest:
+            print(apps.search(" ".join(rest)))
+        elif verb == "schema" and rest:
+            print(apps.schema(rest[0]))
+        elif verb == "run" and rest:
+            print(apps.run(rest[0], rest[1] if len(rest) > 1 else "{}"))
+        elif verb == "connect" and rest:
+            print(f"The user opens this to link {rest[0]}: {apps.connect(rest[0])}")
+        else:
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+    except PermissionError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 3
+    except Exception as exc:  # noqa: BLE001
+        print(f"apps: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    # A guessed verb gets the closest real one and its usage line, not the whole help (personal_agent/verbs.py).
+    sys.exit(verbs.run("apps", main, sys.argv[1:], __doc__, extra=()))

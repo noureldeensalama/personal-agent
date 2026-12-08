@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Thin entry point; the helper lives in personal_agent/files.py (find, read, organize with undo, write documents)."""
+import os
+import sys
+
+# PDF text comes from macOS PDFKit through the PyObjC bindings (Quartz). When this Python lacks them, a Homebrew
+# Python that has them is tried once.
+BREW_PYTHON = "/opt/homebrew/bin/python3"
+try:
+    import Quartz  # noqa: F401
+except ImportError:
+    if os.path.exists(BREW_PYTHON) and os.path.realpath(sys.executable) != os.path.realpath(BREW_PYTHON) \
+            and not os.environ.get("PA_FILES_REEXEC"):
+        os.environ["PA_FILES_REEXEC"] = "1"
+        os.execv(BREW_PYTHON, [BREW_PYTHON, os.path.realpath(__file__), *sys.argv[1:]])
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+from personal_agent import files, verbs  # noqa: E402
+
+if __name__ == "__main__":
+    # A guessed verb gets the closest real one and its usage line, not the whole help (personal_agent/verbs.py).
+    sys.exit(verbs.run("files", files.main, sys.argv[1:], files.__doc__, extra=()))

@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""What is switched off, by whom and why (single routines, or every clock job at once).
+Thin entry point; the switches live in personal_agent/switches.py."""
+import os
+import sys
+
+# A shell's PATH may find an old system python3 first; the plugin runs on the Hermes venv's Python.
+HERMES_PYTHON = os.path.join(os.environ.get("PA_HOME") or os.path.expanduser("~/.personal-agent"),
+                             "hermes", "venv", "bin", "python3")
+if sys.version_info < (3, 11) and os.path.exists(HERMES_PYTHON):
+    os.execv(HERMES_PYTHON, [HERMES_PYTHON, os.path.realpath(__file__), *sys.argv[1:]])
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+from personal_agent import switches, verbs  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(verbs.run("pa-switch", switches.main, sys.argv[1:], switches.USAGE))

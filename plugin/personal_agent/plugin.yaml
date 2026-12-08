@@ -1,0 +1,37 @@
+manifest_version: 2
+name: personal_agent
+version: 0.1.0
+description: >-
+  Personal Agent's tools and gates for Hermes. Tools: long-term memory files, reminders, local file search and
+  reading, a read-only look at the screen (macOS), the user's terminal windows (macOS), web research, background
+  tasks handed to the Personal Agent core, and two senders (copy a draft and open a page; send one email over the
+  user's own SMTP account). Hooks: per-turn context, a nightly memory pass, a check that replies do not claim
+  actions no tool performed, and a pre_tool_call gate that blocks risky Hermes tools (shell commands that write,
+  desktop clicks and typing, browser submits, code execution) unless the user approves the exact call through the
+  core. The two senders ask the same way. Without a running core nothing risky is approved.
+author: Personal Agent contributors
+license: MIT
+kind: standalone
+platforms:
+  - macos
+  - windows
+  - linux
+python_dependencies:
+  - websockets>=12
+  - ddgs
+  - keyring; sys_platform != "darwin"
+provides_tools:
+  - pa_send_copy_open
+  - pa_send_email
+  - pa_memory
+  - pa_remind
+  - pa_files
+  - pa_look_at_screen
+  - pa_terminals
+  - pa_research
+  - pa_task
+provides_hooks:
+  - pre_tool_call
+  - pre_llm_call
+  - post_tool_call
+  - transform_llm_output
