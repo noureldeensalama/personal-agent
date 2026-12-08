@@ -6,6 +6,8 @@
 #   pa doctor                                 check the install and explain anything wrong
 #   pa voice install                          install the local voice pack (Kokoro, Piper, whisper.cpp)
 #   pa computer-use install                   install cua-driver for computer use (asks first)
+#   pa wake install | start                   optional wake word: install its engine, run the listener
+#                                             (train your own model first: voice/wake/README.md)
 #   pa uninstall                              remove Personal Agent (keeps your Keychain items unless asked)
 set -euo pipefail
 
@@ -43,6 +45,13 @@ case "$cmd" in
     need_install
     [ "${1:-}" = "install" ] || { echo "usage: pa voice install" >&2; exit 2; }
     exec "$(info core_python)" "$(info runtime)/core/voice_install.py" ;;
+  wake)
+    need_install
+    case "${1:-}" in
+      install) exec uv pip install --python "$(info core_python)" -r "$(info runtime)/voice/wake/requirements.txt" ;;
+      start) exec "$(info core_python)" "$(info runtime)/voice/wake/wake.py" ;;
+      *) echo "usage: pa wake install | pa wake start" >&2; exit 2 ;;
+    esac ;;
   computer-use)
     need_install
     [ "${1:-}" = "install" ] || { echo "usage: pa computer-use install" >&2; exit 2; }
@@ -64,5 +73,5 @@ TXT
     if [ "$yes" = "y" ] || [ "$yes" = "Y" ]; then rm -rf "$APP_SUPPORT"; fi
     echo "Removed. Your API keys are still in the Keychain under 'com.personalagent.keys'; delete them in Keychain Access if you want." ;;
   *)
-    sed -n '2,10p' "$0"; exit 2 ;;
+    sed -n '2,12p' "$0"; exit 2 ;;
 esac

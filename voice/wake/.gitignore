@@ -1,0 +1,6 @@
+# Recordings and trained models are personal and stay in app support, never here.
+*.wav
+*.onnx
+*.npy
+*.pt
+.venv/

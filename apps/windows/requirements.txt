@@ -1,0 +1,7 @@
+# The Windows node (run_node.py). Install into the same environment as the core, or any Python 3.11+.
+websockets>=14,<16
+keyring>=25                 # the device token lives in Windows Credential Manager
+uiautomation>=2.0.18,<3     # see / click by element
+mss>=9,<11                  # screenshots
+Pillow>=10                  # screenshot scaling and JPEG
+psutil>=5.9                 # the front window's app name

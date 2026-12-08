@@ -1,0 +1,4 @@
+# Training your own wake word (train.py), on top of requirements.txt. CPU is enough.
+-r requirements.txt
+torch>=2.2
+datasets>=2.18

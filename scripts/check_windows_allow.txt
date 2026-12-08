@@ -1,0 +1,6 @@
+# Lines scripts/check_windows.py lets through, one `path[::function]  # why` per line (paths from the repo root).
+# Only "Mac program", "Mac app-support path" and "POSIX path" hits can be allowed here; a POSIX-only import or
+# signal never is. Prefer fixing the line (pa_os / os_layer) or marking it `# win-ok: <why>`; this file should shrink.
+#
+# Example:
+#   plugin/personal_agent/screen.py::capture_display  # the screen tool registers only on darwin
