@@ -67,10 +67,16 @@ class LaunchSpec:
     """How to start the Hermes child."""
 
     python: str                       # the Hermes venv's python
-    hermes_dir: str                   # the Hermes checkout (cwd of the child)
+    hermes_dir: str                   # the Hermes checkout (installed in its venv; never the child's cwd)
     hermes_home: str                  # HERMES_HOME for the child
     env: dict = field(default_factory=dict)      # extra environment (provider keys), never logged
     log_path: str = ""                # child's stderr goes here
+    workdir: str = ""                 # where the agent works: the user's home unless set
+
+    def cwd(self) -> str:
+        # Never the Hermes checkout: Hermes reads AGENTS.md and other context files from its working folder, and the
+        # checkout's are Hermes' own developer notes, not the user's.
+        return self.workdir or os.path.expanduser("~")
 
     def argv(self) -> list[str]:
         return [self.python, "-m", "tui_gateway.entry"]
@@ -147,7 +153,7 @@ class HermesLink:
         stderr = open(spec.log_path, "ab") if spec.log_path else asyncio.subprocess.DEVNULL  # noqa: SIM115
         try:
             return await asyncio.create_subprocess_exec(
-                *spec.argv(), cwd=spec.hermes_dir, env=spec.environment(),
+                *spec.argv(), cwd=spec.cwd(), env=spec.environment(),
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=stderr,
                 limit=STDOUT_LIMIT, start_new_session=True)
         finally:
@@ -325,7 +331,8 @@ class HermesLink:
     async def ensure_session(self) -> str:
         if self.session_id:
             return self.session_id
-        res = await self.rpc("session.create", {"source": SESSION_SOURCE, "close_on_disconnect": False}, timeout=60)
+        res = await self.rpc("session.create", {"source": SESSION_SOURCE, "close_on_disconnect": False,
+                                                "cwd": self._spec_fn().cwd()}, timeout=60)
         self.session_id = str((res or {}).get("session_id") or "")
         if not self.session_id:
             raise HermesError("Hermes did not return a session id")

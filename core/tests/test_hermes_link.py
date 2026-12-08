@@ -181,6 +181,7 @@ def test_child_environment_is_isolated(monkeypatch):
     assert "HERMES_PROFILE" not in env
     assert env["OPENROUTER_API_KEY"] == "k"
     assert spec.argv() == ["py", "-m", "tui_gateway.entry"]
+    assert spec.cwd() != "/h"                        # never the Hermes checkout (its AGENTS.md is not the user's)
 
 
 def test_ready_timeout(monkeypatch):

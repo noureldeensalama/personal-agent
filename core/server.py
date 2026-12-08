@@ -428,6 +428,8 @@ class Core:
     async def dispatch(self, ws, info: dict, msg: dict) -> None:
         try:
             await self._dispatch(ws, info, msg)
+        except websockets.ConnectionClosed:
+            pass                                     # the client left before its answer: nothing to tell
         except Exception as exc:  # noqa: BLE001 - one bad frame never takes the server down
             log.exception("frame failed: %s", msg.get("cmd") or msg.get("type"))
             with contextlib.suppress(Exception):
@@ -530,6 +532,8 @@ class Core:
 
 
 def setup_logging() -> None:
+    # A port probe (pa start, doctor) opens and closes a plain TCP connection: not worth a traceback in the log.
+    logging.getLogger("websockets.server").setLevel(logging.CRITICAL)
     handler = logging.handlers.RotatingFileHandler(os.path.join(log_dir(), "core.log"), maxBytes=2_000_000,
                                                    backupCount=3, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
