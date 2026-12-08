@@ -34,8 +34,8 @@ class Overlay:
         root.configure(bg="magenta")
         canvas = tk.Canvas(root, width=260, height=34, bg="magenta", highlightthickness=0)
         canvas.pack()
-        dot = canvas.create_oval(2, 2, 18, 18, fill="#0f7c8c", outline="white", width=2)
-        text = canvas.create_text(26, 10, anchor="w", fill="#0f7c8c", font=("Segoe UI", 10, "bold"))
+        canvas.create_oval(2, 2, 18, 18, fill="#14B8A6", outline="white", width=2)    # the accent, accent-strong
+        text = canvas.create_text(26, 10, anchor="w", fill="#14B8A6", font=("Segoe UI", 10, "bold"))
         root.update_idletasks()
         hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
         style = ctypes.windll.user32.GetWindowLongW(hwnd, -20)

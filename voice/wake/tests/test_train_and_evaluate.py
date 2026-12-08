@@ -2,7 +2,6 @@
 import json
 import os
 import pathlib
-import wave
 
 import numpy as np
 import pytest

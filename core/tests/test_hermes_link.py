@@ -66,7 +66,7 @@ class FakeGateway:
                     await self._finish_turn("s1")
                 continue
             self.calls.append(frame["method"])
-            rid, method, params = frame["id"], frame["method"], frame.get("params") or {}
+            rid, method = frame["id"], frame["method"]
             if method == "client.capabilities":
                 self._send({"jsonrpc": "2.0", "id": rid, "result": {"ok": True}})
             elif method == "session.create":

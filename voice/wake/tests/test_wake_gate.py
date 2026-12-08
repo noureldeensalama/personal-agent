@@ -6,7 +6,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import pytest
 
 from wake_gate import (
-    FLOOR_FACTOR,
     MAX_GATE_RMS,
     MIN_GATE_RMS,
     MIN_FLOOR_RMS,

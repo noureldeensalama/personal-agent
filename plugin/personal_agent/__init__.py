@@ -84,7 +84,7 @@ def register(ctx) -> None:
         except Exception:  # noqa: BLE001 - one broken tool never stops the others
             logger.error("Personal Agent: tool %s was not registered", name, exc_info=True)
 
-    from . import agent_hooks, context, memory_files_tool, reply_gate, shown_work
+    from . import agent_hooks, context, memory_files_tool, shown_work
 
     for section_id, render in context.SECTIONS:
         ctx.register_system_prompt_section(section_id, render, max_chars=4000)

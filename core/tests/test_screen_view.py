@@ -3,7 +3,6 @@ ephemeral loopback port (port 0); the phone is a list of frames."""
 import asyncio
 import base64
 import json
-import os
 
 import pytest
 

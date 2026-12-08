@@ -85,7 +85,6 @@ def _win_error(path, other=None):
 
 
 def _windows_create(path, access: int, flags: int = _ATTR_NORMAL) -> int:
-    import ctypes
     from ctypes import wintypes
     kernel = _kernel32()
     handle = kernel.CreateFileW(os.fspath(path), access, _SHARE_ALL, None, _OPEN_EXISTING, flags, None)

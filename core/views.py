@@ -14,7 +14,7 @@ from textutil import normalize
 _THING = r"(?: (?:it|that|this|the (?:view|dashboard|screen|canvas|page|chart|board)))?"
 _PATTERNS = (
     ("close", re.compile(rf"^(?:please )?(?:close|hide|dismiss|minimi[sz]e){_THING}(?: please| now)?$")),
-    ("open", re.compile(rf"^(?:show|open|bring|pull)(?: it| that| the (?:view|dashboard|screen|canvas|page|chart))?"
+    ("open", re.compile(r"^(?:show|open|bring|pull)(?: it| that| the (?:view|dashboard|screen|canvas|page|chart))?"
                         r"(?: up)? (?:again|back)(?: please)?$")),
     ("next", re.compile(r"^(?:show (?:me )?)?(?:the )?next(?: one| view| dashboard| page)?(?: please)?$")),
     ("prev", re.compile(r"^(?:show (?:me )?|go back to )?(?:the )?(?:previous|last|one before)(?: one| view| dashboard| page)$")),
