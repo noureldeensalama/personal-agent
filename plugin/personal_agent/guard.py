@@ -29,7 +29,9 @@ import time
 from . import context
 from .os_layer import hermes_home, is_windows
 
-_OWN = (os.path.join(hermes_home(), "memories") + "/",)   # the agent's memory files
+def _own_roots() -> tuple:
+    """The agent's own memory folder, read at call time (the Hermes home can differ per process and per test)."""
+    return (os.path.join(hermes_home(), "memories") + "/",)
 
 
 def _expand(path: str) -> str:
@@ -691,7 +693,7 @@ def _overwrites_memory(tool_name: str, args: dict) -> bool:
     if tool_name != "write_file":
         return False
     path = os.path.realpath(_expand(str(args.get("path") or "")))
-    root = os.path.realpath(_OWN[0])
+    root = os.path.realpath(_own_roots()[0])
     return path.startswith(root.rstrip("/") + "/") and os.path.isfile(path)
 
 

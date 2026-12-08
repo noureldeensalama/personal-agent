@@ -48,6 +48,11 @@ RECIPIENTS_MAX = 20
 _EMAIL = re.compile(r"^[^@\s<>(),;:\"]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 
 
+def _platform() -> str:
+    """The OS, behind a function so tests can pretend to be another one without touching `sys.platform`."""
+    return sys.platform
+
+
 class SendError(Exception):
     """A send that cannot go, with a reason fit to show the user."""
 
@@ -74,9 +79,9 @@ def _smtp_factory(host: str, port: int, use_ssl: bool, context: ssl.SSLContext):
 
 def _clipboard_command():
     """(argv, encoding) for this OS's clipboard writer, or None when there is none."""
-    if sys.platform == "darwin":
+    if _platform() == "darwin":
         return ["pbcopy"], "utf-8"
-    if sys.platform == "win32":
+    if _platform() == "win32":
         return ["clip"], "utf-16"            # clip reads UTF-16 with a BOM as Unicode
     for argv in (["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]):
         if shutil.which(argv[0]):
@@ -199,7 +204,7 @@ def parse_recipients(to) -> list:
 def smtp_password(username: str) -> str:
     """The SMTP password from the OS keychain. Raises SendError (never with the password in it)."""
     account = f"smtp:{username}"
-    if sys.platform == "darwin":
+    if _platform() == "darwin":
         try:
             code, out = _run(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account, "-w"])
         except (OSError, subprocess.SubprocessError) as exc:

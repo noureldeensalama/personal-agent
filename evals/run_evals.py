@@ -124,7 +124,7 @@ def run_case(case: dict) -> list:
 
     gate._transport = transport
     senders._run, senders._open_url, senders._smtp_factory = world.run, world.open_url, world.smtp_factory
-    senders.sys.platform = "darwin"
+    senders._platform = lambda: "darwin"
 
     name = case.get("agent_name", "Personal Agent")
     settings.save(agent_name=name, personality=case.get("personality", "friendly"))

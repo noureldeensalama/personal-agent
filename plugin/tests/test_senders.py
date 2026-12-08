@@ -63,7 +63,7 @@ def rec(monkeypatch):
     monkeypatch.setattr(senders, "_run", recorder.run)
     monkeypatch.setattr(senders, "_open_url", recorder.open_url)
     monkeypatch.setattr(senders, "_smtp_factory", recorder.smtp_factory)
-    monkeypatch.setattr(senders.sys, "platform", "darwin")
+    monkeypatch.setattr(senders, "_platform", lambda: "darwin")
     return recorder
 
 
@@ -113,7 +113,7 @@ def test_copy_open_refuses_bad_links_before_asking(monkeypatch, rec, url):
 
 def test_copy_open_windows_clipboard(monkeypatch, rec):
     _approve(monkeypatch, True)
-    monkeypatch.setattr(senders.sys, "platform", "win32")
+    monkeypatch.setattr(senders, "_platform", lambda: "win32")
     senders.copy_open("Hi", "https://example.com/")
     argv, data = rec.commands[0]
     assert argv == ["clip"] and data == "Hi".encode("utf-16")
@@ -213,7 +213,7 @@ def test_email_uses_keyring_off_macos(monkeypatch, rec):
     import types
     _smtp_file()
     _approve(monkeypatch, True)
-    monkeypatch.setattr(senders.sys, "platform", "win32")
+    monkeypatch.setattr(senders, "_platform", lambda: "win32")
     asked = []
     fake = types.ModuleType("keyring")
     fake.get_password = lambda service, account: asked.append((service, account)) or "pw"

@@ -230,7 +230,7 @@ def test_a_memory_file_is_never_replaced_whole_from_any_session(tmp_path, monkey
     mem = tmp_path / "memories"
     (mem / "projects").mkdir(parents=True)
     (mem / "projects" / "garden.md").write_text("# Garden\n## Plan\n...")
-    monkeypatch.setattr(guard, "_OWN", (str(mem) + "/",))
+    monkeypatch.setattr(guard, "_own_roots", lambda: (str(mem) + "/",))
     out = guard.pre_tool_call("write_file", {"path": str(mem / "projects" / "garden.md"), "content": "x"},
                               session_id="cron_job_1")
     assert _blocked(out, "memory tool")
@@ -241,7 +241,7 @@ def test_a_memory_file_is_never_replaced_whole_from_any_session(tmp_path, monkey
 
 
 def test_memory_files_live_in_the_hermes_home():
-    assert guard._OWN[0].startswith(os.path.join(os_layer.hermes_home(), "memories"))
+    assert guard._own_roots()[0].startswith(os.path.join(os_layer.hermes_home(), "memories"))
 
 
 @pytest.mark.parametrize("command", ["timeout 40 ls", "x=$(timeout 3 ls)",
