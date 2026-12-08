@@ -106,8 +106,8 @@ def test_pairing_code_trades_for_a_token(core):
         await ws.send(json.dumps({"pair": code, "name": "iphone"}))
         paired = json.loads(await ws.recv())
         assert paired["content"] == "paired" and paired["token"]
-        authed = json.loads(await ws.recv())
-        assert authed["content"] == "authed"
+        with pytest.raises(websockets.ConnectionClosed):      # the phone reconnects with its new token
+            await ws.recv()
         # the code works once
         again = await connect(f"ws://127.0.0.1:{core.PORT}")
         await again.recv()
@@ -117,5 +117,27 @@ def test_pairing_code_trades_for_a_token(core):
         # the token works on its own
         phone = await _client(core, kind="phone", token=paired["token"])
         assert json.loads(await phone.recv())["content"] == "authed"
+        c._loopback.close()
+    asyncio.run(go())
+
+
+def test_phone_style_approve_through_the_app_document(core):
+    """The iPhone answers with app_do approve, target appr:<id>, scope approve."""
+    async def go():
+        c = core.Core()
+        await c.listen()
+        app = await _client(core, token=c.token)
+        await app.recv()
+        plugin = await _client(core, kind="plugin", token=c.token)
+        await plugin.recv()
+        await plugin.send(json.dumps({"type": "approval.ask", "id": "q9", "kind": "tool.terminal",
+                                      "summary": "Delete the build folder", "detail": "rm -rf ./build"}))
+        card = await _until(app, lambda f: f.get("role") == "approval")
+        await app.send(json.dumps({"cmd": "app_do", "id": "r1", "action": "approve",
+                                   "target": "appr:" + card["approval"]["id"], "scope": "approve"}))
+        done = await _until(app, lambda f: f.get("role") == "app_done")
+        assert done["ok"] is True, done
+        answer = await _until(plugin, lambda f: f.get("type") == "approval.answer")
+        assert answer["approved"] is True
         c._loopback.close()
     asyncio.run(go())

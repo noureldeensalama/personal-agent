@@ -1,0 +1,71 @@
+{
+  "state": {
+    "at": 1893499200,
+    "last_seen": 1893477600,
+    "stage": {"scene": "calm", "items": []},
+    "today": {
+      "date": "2030-01-01",
+      "next": {"line": "Send the Acme Corp quote", "why": "Sam asked for it by Friday.", "at": 1893488400, "by": "agent"},
+      "events": [
+        {"id": "e:1a2b3c4d5e", "start": 1893510000, "end": 1893513600, "title": "Call with Sam", "where": "Room 2", "calendar": "Work"}
+      ],
+      "reminders": [
+        {"id": "r1", "when": 1893506400, "text": "Water the plants", "state": "upcoming"},
+        {"id": "r2", "when": 1893495600, "text": "Call the dentist", "state": "due"}
+      ],
+      "today3": [
+        {"n": 1, "text": "Draft the Acme Corp quote", "done": true},
+        {"n": 2, "text": "Reply to Alex", "done": false},
+        {"n": 3, "text": "Go for a run", "done": false}
+      ]
+    },
+    "strip": {
+      "live": [
+        {"id": "task:t1", "kind": "task", "title": "Tidy the downloads folder", "step": "Sorting files", "started": 1893498900, "steps_done": 2, "steps_total": 5, "can_stop": true},
+        {"id": "job:brief", "kind": "job", "title": "Morning brief", "step": "", "started": 1893499100, "steps_done": 0, "steps_total": 0, "can_stop": false}
+      ],
+      "needs_you": [
+        {"id": "appr:a1", "kind": "approval", "title": "Run a command that changes things", "risk": "high", "expires": 1893499440, "created": 1893499140},
+        {"id": "q:q1", "kind": "question", "title": "Book the 3 pm slot with Alex?", "options": ["Yes", "No"]}
+      ],
+      "away": [
+        {"at": 1893495600, "kind": "task", "title": "Rename the photos", "text": "120 photos renamed by date.", "ref": "task:t0"},
+        {"at": 1893492000, "kind": "note", "title": "Water the plants", "text": "Reminder: water the plants.", "ref": "card:m-1"},
+        {"at": 1893484800, "kind": "learned", "title": "Learned", "text": "Alex prefers calls after 10.", "ref": ""}
+      ]
+    },
+    "memory": {
+      "files": [
+        {"id": "people/alex", "title": "Alex", "facts": 4, "updated": 1893484800},
+        {"id": "work/acme-corp", "title": "Acme Corp", "facts": 7, "updated": 1893398400}
+      ]
+    },
+    "cards": [
+      {"id": "m-2", "at": 1893497000, "kind": "task", "section": "activity", "headline": "Downloads tidied", "detail": "42 files sorted into folders.", "buttons": []},
+      {"id": "m-1", "at": 1893492000, "kind": "reminder", "section": "chat", "headline": "Water the plants", "detail": "", "buttons": []}
+    ],
+    "life": {},
+    "health": {
+      "checks": [
+        {"name": "core", "ok": true, "detail": "running"},
+        {"name": "brain", "ok": true, "detail": "ready"},
+        {"name": "calendar", "ok": false, "detail": "needs a login"}
+      ],
+      "settings": {
+        "agent_name": "Juniper",
+        "quiet_hours": [22, 7],
+        "digest_times": ["08:00", "13:00", "18:00"],
+        "autonomy": "",
+        "voice": "default",
+        "mic_mode": "push_to_talk",
+        "spoken_replies": true,
+        "voice_speed": 1.0,
+        "voices": [],
+        "options": {"autonomy": [], "mic_mode": ["push_to_talk", "wake_word"], "voice": [], "voice_speed": [0.9, 1.0, 1.1]}
+      },
+      "voice": {"language": "en", "silence_s": 1.2},
+      "failures": {"window_s": 86400, "healed": 0, "needs_you": 0, "by_area": {}, "open": []},
+      "notes": []
+    }
+  }
+}

@@ -1,0 +1,9 @@
+PersonalAgent.xcodeproj/
+.build/
+.swiftpm/
+AgentKit/.build/
+AgentKit/.swiftpm/
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/

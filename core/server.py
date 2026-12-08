@@ -330,7 +330,8 @@ class Core:
             await ws.send(json.dumps({"role": "system", "content": "paired", "token": device_token,
                                       "name": name, "agent_name": settings.agent_name()}))
             await self.broadcast({"role": "setup", "op": "paired", "name": name})
-            hello = {"auth": device_token, "client": "phone"}
+            await ws.close(code=1000, reason="Paired; connect again with your token")
+            return None
         token = hello.get("auth") if isinstance(hello, dict) else None
         kind = str(hello.get("client") or "desktop") if isinstance(hello, dict) else ""
         name = client_auth.who(token, self.token, client_auth.load(client_auth.clients_path()))

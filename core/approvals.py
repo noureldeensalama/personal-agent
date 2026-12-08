@@ -38,7 +38,7 @@ class Ask:
     source: str = ""          # which tool or sender asked
     at: float = field(default_factory=time.time)
     timeout_s: float = DEFAULT_TIMEOUT_S
-    choices: tuple = ("approve", "deny")
+    choices: tuple = ("once", "deny")       # approve this one call, or not
 
     @property
     def deadline_at(self) -> float:

@@ -994,7 +994,8 @@ async def _answer_approval(msg, choice):
 
 
 async def _do_approve(msg):
-    return await _answer_approval(msg, str(msg.get("scope") or "once"))
+    scope = str(msg.get("scope") or "once")
+    return await _answer_approval(msg, "once" if scope == "approve" else scope)     # "approve" = this once
 
 
 async def _do_deny(msg):
