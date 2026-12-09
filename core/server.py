@@ -98,9 +98,9 @@ def install_info() -> dict:
         return {}
 
 
-def local_token() -> str:
-    """The loopback token, made once per start and readable only by this user."""
-    path = os.path.join(run_dir(), "ws-token")
+def local_token(name: str = "ws-token") -> str:
+    """A loopback token, made once per start and readable only by this user."""
+    path = os.path.join(run_dir(), name)
     token = secrets.token_urlsafe(32)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:
@@ -139,6 +139,7 @@ class LiveTurn:
 class Core:
     def __init__(self):
         self.token = local_token()
+        self.plugin_token = local_token("plugin-token")     # the plugin's own: it can only ask the gate
         self.clients: dict = {}          # ws -> {"name", "kind", "token"}
         self.turn: LiveTurn | None = None
         self.approved_details: list[tuple[float, str]] = []   # tool calls the person just approved
@@ -221,7 +222,8 @@ class Core:
         now = time.time()
         self.approved_details = [(t, d) for t, d in self.approved_details if now - t < APPROVED_COMMAND_S]
         for index, (_t, detail) in enumerate(self.approved_details):
-            if command and command.strip() and command.strip() in detail:
+            shown = detail.split("\n", 1)[1] if detail.startswith("Tool: ") and "\n" in detail else detail
+            if command and command.strip() and command.strip() == shown.strip():
                 del self.approved_details[index]     # the person approved this exact call a moment ago
                 return {"choice": "once"}
         out = await self.gate.ask("command", params.get("description") or "Run a command that changes things",
@@ -421,12 +423,18 @@ class Core:
             return None
         token = hello.get("auth") if isinstance(hello, dict) else None
         kind = str(hello.get("client") or "desktop") if isinstance(hello, dict) else ""
+        if isinstance(token, str) and token and secrets.compare_digest(token.encode(), self.plugin_token.encode()):
+            if not client_auth.is_loopback(peer):
+                await ws.close(code=1008, reason="Authentication failed")
+                return None
+            await ws.send(json.dumps({"role": "system", "content": "authed", "agent_name": settings.agent_name()}))
+            return {"name": "plugin", "kind": "plugin", "token": ""}          # whatever it claims to be
         name = client_auth.who(token, self.token, client_auth.load(client_auth.clients_path()))
         if name is None or (name == "local" and not client_auth.is_loopback(peer)):
             await ws.close(code=1008, reason="Authentication failed")
             return None
-        if name == "local" and kind not in LOCAL_KINDS:
-            kind = "desktop"
+        if name == "local" and kind not in ("desktop", "wake"):
+            kind = "desktop"                          # the desktop token never acts as the plugin
         if name != "local":
             kind = client_auth.kind_of(name)          # fixed at pairing: a device cannot claim another kind
         await ws.send(json.dumps({"role": "system", "content": "authed", "agent_name": settings.agent_name()}))
@@ -469,8 +477,9 @@ class Core:
     async def _dispatch(self, ws, info: dict, msg: dict) -> None:
         cmd, mtype = msg.get("cmd"), msg.get("type")
         allowed = ALLOWED.get(info["kind"], set())
-        if allowed is not None and (cmd or mtype) not in allowed:
-            return                                   # not this client's to send
+        if allowed is not None and ((cmd and cmd not in allowed) or (mtype and mtype not in allowed)
+                                    or not (cmd or mtype)):
+            return                                   # not this client's to send (cmd and type checked separately)
         if cmd in ("app_state", "app_get", "app_do", "app_seen", "app_clear"):
             await app_state.handle(ws, msg)
         elif mtype == "turn.submit":
@@ -618,8 +627,9 @@ async def main() -> None:
     core.gate.deny_all(by="shutdown")
     await core.link.stop()
     await asyncio.to_thread(stt_server.stop)        # never leave the speech server running without the core
-    with contextlib.suppress(OSError):
-        os.remove(os.path.join(run_dir(), "ws-token"))
+    for name in ("ws-token", "plugin-token"):
+        with contextlib.suppress(OSError):
+            os.remove(os.path.join(run_dir(), name))
 
 
 if __name__ == "__main__":

@@ -67,7 +67,7 @@ class Gate:
             return self._settle_log(Ask(id=_new_id(), kind=kind, summary=summary, source=source),
                                     "deny", "gate", "too many approvals waiting")
         ask = Ask(id=_new_id(), kind=kind, summary=_line(summary, 200) or "An action that needs your OK",
-                  detail=_line(detail, 600), risk=risk, source=source, at=self._clock(),
+                  detail=_detail(detail), risk=risk, source=source, at=self._clock(),
                   timeout_s=max(5.0, float(timeout_s)))
         fut = asyncio.get_running_loop().create_future()
         self._open[ask.id] = (ask, fut)
@@ -128,6 +128,17 @@ class Gate:
 
 def _new_id() -> str:
     return uuid.uuid4().hex[:12]
+
+
+DETAIL_MAX = 8000
+
+
+def _detail(text) -> str:
+    """Exactly what will happen, line breaks kept: the person approves this, not a summary of it."""
+    text = str(text or "").replace("\r\n", "\n").strip()
+    if len(text) <= DETAIL_MAX:
+        return text
+    return text[:DETAIL_MAX] + f"\n… ({len(text) - DETAIL_MAX} more characters not shown: deny if unsure)"
 
 
 def _line(text, limit: int) -> str:

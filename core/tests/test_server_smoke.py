@@ -78,7 +78,7 @@ def test_gate_waits_for_the_person(core):
         await c.listen()
         app = await _client(core, token=c.token)
         await app.recv()
-        plugin = await _client(core, kind="plugin", token=c.token)
+        plugin = await _client(core, kind="plugin", token=c.plugin_token)
         await plugin.recv()
         await plugin.send(json.dumps({"type": "approval.ask", "id": "q1", "kind": "send.email",
                                       "summary": "Email to sam@example.com", "detail": "Subject: Lunch"}))
@@ -128,7 +128,7 @@ def test_phone_style_approve_through_the_app_document(core):
         await c.listen()
         app = await _client(core, token=c.token)
         await app.recv()
-        plugin = await _client(core, kind="plugin", token=c.token)
+        plugin = await _client(core, kind="plugin", token=c.plugin_token)
         await plugin.recv()
         await plugin.send(json.dumps({"type": "approval.ask", "id": "q9", "kind": "tool.terminal",
                                       "summary": "Delete the build folder", "detail": "rm -rf ./build"}))
@@ -150,7 +150,7 @@ def test_only_a_persons_screens_can_approve(core):
     async def go():
         c = core.Core()
         await c.listen()
-        plugin = await _client(core, kind="plugin", token=c.token)
+        plugin = await _client(core, kind="plugin", token=c.plugin_token)
         await plugin.recv()
         # a node pairs, then reconnects with its token
         code = client_auth.new_pairing_code("windows-pc")
@@ -200,5 +200,24 @@ def test_a_web_page_cannot_connect(core):
         ok = await connect(f"ws://127.0.0.1:{core.PORT}", origin="tauri://localhost")
         assert json.loads(await ok.recv())["content"] == "authenticate"
         await ok.close()
+        c._loopback.close()
+    asyncio.run(go())
+
+
+def test_the_desktop_token_cannot_act_as_the_plugin_and_the_plugin_cannot_approve(core):
+    async def go():
+        c = core.Core()
+        await c.listen()
+        fake = await _client(core, kind="plugin", token=c.token)          # desktop token, claiming to be the plugin
+        await fake.recv()
+        await fake.send(json.dumps({"type": "approval.ask", "id": "z", "kind": "send.email", "summary": "x"}))
+        await asyncio.sleep(0.2)
+        assert not c.gate.open_records(), "only the plugin's own token may raise an ask"
+        plugin = await _client(core, kind="desktop", token=c.plugin_token)  # plugin token, claiming to be desktop
+        await plugin.recv()
+        await plugin.send(json.dumps({"cmd": "ping", "type": "turn.submit", "payload": {"text": "hi"}}))
+        await plugin.send(json.dumps({"cmd": "approve", "key": "x", "choice": "approve"}))
+        await asyncio.sleep(0.2)
+        assert c.turn is None
         c._loopback.close()
     asyncio.run(go())

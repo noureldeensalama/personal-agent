@@ -101,11 +101,46 @@ RISKY: dict = {
 }
 
 
+# Tools that only read, or only touch the agent's own notes, run without a card. Everything that is neither here nor
+# in RISKY above asks: a write, a patch, a scheduled job, a sub-agent, a tool this table has never heard of. An
+# allow-list, so a new tool in a Hermes update is gated until someone decides it is safe.
+SAFE_TOOLS = frozenset({
+    # reading files and the web (a page is fetched, nothing is submitted)
+    "read_file", "search_files", "web_search", "web_extract", "x_search", "vision_analyze", "video_analyze",
+    "browser_navigate", "browser_snapshot", "browser_scroll", "browser_back", "browser_get_images", "browser_vision",
+    "browser_type", "browser_vault_list", "read_terminal", "read_window_below", "feishu_doc_read",
+    # the agent's own working notes and conversation
+    "memory", "todo_list", "session_search", "clarify", "skills_list", "skill_view", "show_tip",
+    "ha_list_entities", "ha_get_state", "ha_list_services", "kanban_show", "kanban_list", "kanban_attachments",
+    # Personal Agent's own tools that only read or keep its notes
+    "pa_memory", "pa_remind", "pa_look_at_screen", "pa_research",
+})
+# Personal Agent's own tools that ask through the gate themselves, with a more precise card than this hook could.
+SELF_GATED = frozenset({"pa_send_email", "pa_send_copy_open", "pa_terminals"})
+FILES_READS = frozenset({"find", "read", "info", "help", "list", "search"})
+TASK_REFUSED = frozenset({"approve", "deny"})
+
+
+def _files_changes(args) -> bool:
+    command = str((args or {}).get("command") or "").strip()
+    verb = command.split(None, 1)[0].lower() if command else ""
+    return verb not in FILES_READS
+
+
 def needs_approval(tool_name: str, args) -> Optional[tuple]:
     """(kind, what) when this call must be approved first, else None."""
-    entry = RISKY.get(str(tool_name or ""))
+    tool_name = str(tool_name or "")
+    entry = RISKY.get(tool_name)
     if entry is None:
-        return None
+        if tool_name in SAFE_TOOLS or tool_name in SELF_GATED:
+            return None
+        if tool_name == "pa_files":
+            return ("tool.files", "move, delete or write your files") if _files_changes(args) else None
+        if tool_name == "pa_task":
+            return None if str((args or {}).get("action") or "") not in TASK_REFUSED else ("tool.task", "answer for you")
+        if tool_name in ("write_file", "patch"):
+            return ("tool.files", "write to a file")
+        return ("tool.other", f"use the {tool_name.replace('_', ' ')} tool")
     kind, what, check = entry
     if not check(args if isinstance(args, dict) else {}):
         return None
@@ -131,7 +166,7 @@ def describe(tool_name: str, args) -> str:
 # Refused outright, with no approval card: a card that says "let the agent rewrite its own safety rules" is not a
 # question a person should be asked at 2 a.m. These hold for every tool, whatever else it does.
 SECRET_FILES = ("ws-token", "clients.json", "pairing.json", "client-kinds.json", "smtp.json")
-WRITE_TOOLS = frozenset({"write_file", "patch", "edit_file", "apply_patch"})
+WRITE_TOOLS = frozenset({"write_file", "patch", "edit_file", "apply_patch", "pa_files"})
 READ_TOOLS = frozenset({"read_file", "search_files", "pa_files"})
 _WRITE_WORDS = re.compile(r"(^|[\s;&|(])(rm|mv|cp|tee|sed\s+-i|chmod|chown|ln|truncate|dd|install|rsync|python3?|perl|ruby|node)\b|>")
 
@@ -170,17 +205,34 @@ def _paths_in(args) -> list:
     return out
 
 
+_PATCH_TARGET = re.compile(r"^\*\*\* (?:Update|Add|Delete|Move) File:\s*(.+?)\s*$", re.M)
+
+
 def self_protection(tool_name: str, args) -> Optional[str]:
     """A plain refusal when this call would touch the agent's own install or the core's secrets, else None."""
     args = args if isinstance(args, dict) else {}
+    if tool_name == "pa_task" and str(args.get("action") or "") in TASK_REFUSED:
+        return "Not done: only the user approves or denies. Ask them; never answer an approval yourself."
     roots = _protected_roots()
     paths = _paths_in(args)
+    for blob in (args.get("patch"), args.get("diff"), args.get("content") if tool_name == "patch" else None):
+        if isinstance(blob, str):                      # a patch names its files inside its own text
+            paths += [os.path.realpath(os.path.expanduser(p)) for p in _PATCH_TARGET.findall(blob)]
     if tool_name in WRITE_TOOLS and any((p + os.sep).startswith(r) or p.startswith(r) for p in paths for r in roots):
         return "Not done: that file belongs to the agent's own setup, which it never edits. The user changes it in Settings."
-    text = json.dumps(args, ensure_ascii=False, default=str)
-    if any(name in text for name in SECRET_FILES) and (tool_name in READ_TOOLS or tool_name in WRITE_TOOLS
-                                                       or tool_name in ("terminal", "execute_code", "process_manage")):
+    text = json.dumps(args, ensure_ascii=False, default=str).replace("\\ ", " ")
+    reads_or_runs = tool_name in READ_TOOLS or tool_name in WRITE_TOOLS or tool_name in (
+        "terminal", "execute_code", "process_manage", "pa_files")
+    if reads_or_runs and (any(name in text for name in SECRET_FILES) or "ws-tok" in text or "plugin-tok" in text):
         return "Not done: that file holds the agent's own keys or device tokens, which it never reads or changes."
+    if reads_or_runs and tool_name != "read_file" and any(form in text for form in _root_spellings()) \
+            and any(part in text for part in ("/run", "clients", "pairing", "smtp")):
+        return "Not done: that folder holds the agent's own keys and device tokens, which it never reads."
+    if tool_name in ("read_file", "search_files") and any(
+            (p + os.sep).startswith(r) and os.sep + "run" + os.sep in p + os.sep for p in paths for r in roots):
+        return "Not done: that folder holds the agent's own keys and device tokens, which it never reads."
+    if tool_name == "pa_files" and _files_changes(args) and any(form in text for form in _root_spellings()):
+        return "Not done: that would change the agent's own setup, which it never edits. The user changes it in Settings."
     if tool_name in ("terminal", "execute_code") and any(form in text for form in _root_spellings()):
         command = str(args.get("command") or args.get("code") or "")
         if _WRITE_WORDS.search(command) or tool_name == "execute_code":

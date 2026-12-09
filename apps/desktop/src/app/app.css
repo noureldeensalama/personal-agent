@@ -869,3 +869,11 @@
 .agents-desc { color: var(--text-dim); font-size: var(--t-1); }
 .agents-meta { color: var(--text-faint); font-size: var(--t-1); }
 .agents-error { margin: var(--s-2) 0 0; font-size: var(--t-1); }
+
+/* An approval's exact action, word for word, scrollable when long */
+.need-detail {
+  margin: var(--s-2) 0 0; padding: var(--s-2) var(--s-3); max-height: 220px; overflow: auto;
+  font-family: var(--font-mono); font-size: var(--t-1); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+  color: var(--text); background: var(--bg-0); border: 1px solid var(--hairline-strong); border-radius: 8px;
+}
+.need-detail:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

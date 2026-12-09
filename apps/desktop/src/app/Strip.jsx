@@ -65,6 +65,10 @@ function Approval({ item, now, first }) {
       </div>
       <p className="need-lead">{name} wants to</p>
       <p className="need-title" id={titleId}>{item.title}</p>
+      {item.detail ? (
+        // Exactly what will happen (the command, the email, the file), word for word: this is what is approved.
+        <pre className="need-detail" tabIndex={0} aria-label="Exactly what will happen">{item.detail}</pre>
+      ) : null}
       <p className="need-gate">{expired ? 'This request ran out of time.' : 'Nothing happens until you choose.'}</p>
       <div className="need-actions need-actions-two">
         <Btn kind={first ? 'primary' : 'plain'} disabled={act.busy || expired} onClick={() => act.run('approve', { target: item.id, scope: 'once' })} aria-describedby={titleId}>Allow once</Btn>

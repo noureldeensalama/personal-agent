@@ -4,8 +4,8 @@ import SwiftUI
 /// An approval: how risky, exactly what the agent wants to do, how long until it is denied by itself,
 /// and Deny / Approve once (Face ID).
 ///
-/// There is no `app_get` for an approval: its `title` is the exact action (the core writes the command or
-/// the step there), so it is shown word for word.
+/// The title says what kind of action it is; `detail` is the exact action (the command, the email, the file),
+/// shown word for word: that is what Approve allows.
 struct ApprovalCard: View {
     let item: AppState.Strip.NeedsYou
     let store: AppStore
@@ -33,7 +33,11 @@ struct ApprovalCard: View {
                     .font(TypeScale.footnote)
                     .foregroundStyle(Ink.dim)
                 Text(item.title.isEmpty ? "(it did not say what)" : item.title)
-                    .font(TypeScale.subhead.monospaced().weight(.medium))
+                    .font(TypeScale.subhead.weight(.semibold))
+                    .foregroundStyle(Ink.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(item.detail.isEmpty ? item.title : item.detail)
+                    .font(TypeScale.footnote.monospaced())
                     .foregroundStyle(Ink.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)

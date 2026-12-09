@@ -170,8 +170,11 @@ def _git_looks(words) -> bool:
     if sub == "grep" and any(a == "-O" or a.startswith("-O") or a.startswith("--open-files-in-pager") for a in args):
         return False                                       # opens the matches in a pager program
     if sub == "remote":
-        return all(a in ("-v", "--verbose", "show", "get-url") or not a.startswith("-") for a in args) and \
-            (not args or args[0] in ("-v", "--verbose", "show", "get-url"))
+        # Only listing and showing: `git remote`, `-v`, `show <name>`, `get-url <name>`. Anything else (add, set-url,
+        # remove, `-v add ...`) changes the repository.
+        if not args or args == ["-v"] or args == ["--verbose"]:
+            return True
+        return len(args) == 2 and args[0] in ("show", "get-url") and not args[1].startswith("-")
     if sub == "config":
         return bool(args) and all(a in ("--get", "--get-all", "--list", "-l", "--show-origin") or not a.startswith("-")
                                   for a in args) and any(a in ("--get", "--get-all", "--list", "-l") for a in args)
@@ -226,10 +229,14 @@ def is_read_only(command: str) -> bool:
             words = shlex.split(part)
         except ValueError:
             return False
-        while words and _ASSIGNMENT.match(words[0]):        # VAR=value before the command
-            words = words[1:]
+        if words and _ASSIGNMENT.match(words[0]):
+            # VAR=value before a command can make a "reading" program run code (GIT_EXTERNAL_DIFF, GIT_CONFIG_*,
+            # PAGER, LD_PRELOAD...): never read-only.
+            return False
         if not words:
             continue
+        if words[0] == "ps" and any(("e" in w.lower()) for w in words[1:] if not w.startswith("--")):
+            return False                                    # ps -E / ps eww print processes' environments (keys)
         if not _part_looks(words, own, own_all):
             return False
     return True

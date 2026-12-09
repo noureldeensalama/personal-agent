@@ -8,7 +8,8 @@ Wire protocol (one WebSocket connection per question)
 -----------------------------------------------------
 URL: env `PA_CORE_URL`, else `ws://127.0.0.1:47810`. The core authenticates every connection first: it sends
 `{"role": "system", "content": "authenticate"}`, the plugin answers `{"auth": <token>, "client": "plugin"}` with
-the loopback token the core writes at start to `<app_support>/run/ws-token` (env `PA_CORE_TOKEN` overrides), and
+its own token, which the core writes at start to `<app_support>/run/plugin-token` (env `PA_CORE_TOKEN` overrides;
+the core lets that token do nothing but ask), and
 the core answers `{"role": "system", "content": "authed"}`. Then:
 
 Plugin -> core, one text frame:
@@ -81,12 +82,12 @@ def core_url() -> str:
 
 
 def core_token() -> str:
-    """The core's loopback token: env `PA_CORE_TOKEN`, else the file the core writes at start (only this user can read it)."""
+    """The plugin's token: env `PA_CORE_TOKEN`, else the file the core writes at start (only this user can read it)."""
     forced = os.environ.get("PA_CORE_TOKEN")
     if forced:
         return forced.strip()
     try:
-        with open(os.path.join(app_support(), "run", "ws-token"), encoding="utf-8") as fh:
+        with open(os.path.join(app_support(), "run", "plugin-token"), encoding="utf-8") as fh:
             return fh.read().strip()
     except OSError:
         return ""

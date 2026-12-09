@@ -18,6 +18,7 @@ set -euo pipefail
 
 HERMES_REPO="https://github.com/NousResearch/hermes-agent.git"
 HERMES_TAG="v2026.9.24"
+HERMES_COMMIT="f97608f178d1ffeca59860195ab7da295f7c8e5f"   # the tag's commit: a moved tag is refused
 HERMES_EXTRAS="anthropic,computer-use,mcp"
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -74,6 +75,10 @@ if [ -d "$HERMES_DIR/.git" ]; then
 else
   say "Downloading Hermes Agent $HERMES_TAG"
   git clone --depth 1 --branch "$HERMES_TAG" -c advice.detachedHead=false "$HERMES_REPO" "$HERMES_DIR"
+fi
+
+if [ "$(git -C "$HERMES_DIR" rev-parse HEAD)" != "$HERMES_COMMIT" ]; then
+  die "Hermes $HERMES_TAG is not the expected commit ($HERMES_COMMIT). Refusing to install it."
 fi
 
 say "Installing Hermes into its own environment"

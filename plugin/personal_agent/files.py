@@ -81,7 +81,10 @@ IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".bmp", ".heic", 
 _NOISE = (os.path.expanduser("~/Library/"), "/Library/", "/System/", "/private/var/db/", "/.Trash/", "/node_modules/",
           "/.git/", "/.dart_tool/", "/build/", "/Pods/")
 _REFUSED = ("/System", "/usr", "/bin", "/sbin", "/Library", "/etc", "/private/etc", "/private/var/db", "/private/var/root",
-            os.path.expanduser("~/Library"))
+            os.path.expanduser("~/Library"),
+            # the agent's own install and Hermes home: it never moves, trashes or writes its own setup
+            os.path.realpath(os.path.expanduser(os.environ.get("PA_HOME") or "~/.personal-agent")),
+            *([os.path.realpath(os.environ["HERMES_HOME"])] if os.environ.get("HERMES_HOME") else []))
 
 
 class Refused(Exception):

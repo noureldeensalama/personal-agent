@@ -200,7 +200,7 @@ def test_strip_needs_you_has_the_approvals_and_the_agents_questions(world):
         questions=lambda: [{"id": "q7", "text": "Which folder?", "options": ["Desktop", "Documents"]},
                            {"id": "", "text": "no id: skipped"}])
     needs = app_state.section("strip", NOW)["needs_you"]
-    assert needs[0] == {"id": "appr:a1", "kind": "approval", "title": "Run a shell command", "risk": "high",
+    assert needs[0] == {"id": "appr:a1", "kind": "approval", "title": "Run a shell command", "detail": "", "source": "", "risk": "high",
                         "expires": int(NOW + 290), "created": int(NOW - 10)}
     assert needs[1] == {"id": "q:q7", "kind": "question", "title": "Which folder?", "options": ["Desktop", "Documents"]}
     assert len(needs) == 2

@@ -43,6 +43,8 @@ def random_token(token: str) -> bool:
 # ---- replies: a secret never leaves in the agent's words ------------------------------------------------------------
 _VALUE_PATTERNS = (
     re.compile(r"sk-(?:ant-|or-|proj-)?[A-Za-z0-9_\-]{12,}"),
+    re.compile(r"\b[sr]k_(?:live|test)_[A-Za-z0-9]{12,}"),     # Stripe-style keys
+    re.compile(r"\bAIza[0-9A-Za-z_\-]{30,}"),                 # Google API keys
     re.compile(r"gh[pousr]_[A-Za-z0-9]{16,}"),
     re.compile(r"AKIA[0-9A-Z]{12,}"),
     re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"),

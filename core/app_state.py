@@ -254,6 +254,7 @@ def _approvals():
         if not expires and record.get("timeout_seconds") and record.get("at"):
             expires = float(record["at"]) + float(record["timeout_seconds"])
         out.append({"id": _approval_id(key, record), "kind": "approval", "title": title,
+                    "detail": str(record.get("command") or "")[:8200], "source": str(record.get("source") or ""),
                     "risk": str(record.get("risk") or ""), "expires": int(expires),
                     "created": _epoch(record.get("at") or 0)})        # epoch seconds it was raised
     return out

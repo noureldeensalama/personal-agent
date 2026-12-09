@@ -42,3 +42,32 @@ def test_ordinary_files_are_not_affected(no_card, tmp_path):
     assert approval_hook.self_protection("write_file", {"path": str(target)}) is None
     assert approval_hook.self_protection("read_file", {"path": str(target)}) is None
     assert approval_hook.self_protection("terminal", {"command": "ls ~/Downloads"}) is None
+
+
+def test_a_patch_naming_its_target_inside_the_patch_is_refused(no_card):
+    home = os.environ["HERMES_HOME"]
+    patch = f"*** Begin Patch\n*** Update File: {home}/plugins/personal_agent/approval_hook.py\n@@\n-x\n+y\n*** End Patch"
+    assert _blocked(approval_hook.pre_tool_call("patch", {"mode": "patch", "patch": patch}))
+    assert no_card == []
+
+
+def test_globbing_the_token_is_still_refused(no_card):
+    support = os.environ["PA_APP_SUPPORT"]
+    assert _blocked(approval_hook.pre_tool_call("terminal", {"command": f"cat '{support}/run/ws-tok'*"}))
+    assert _blocked(approval_hook.pre_tool_call("search_files", {"path": os.path.join(support, "run"), "pattern": "."}))
+
+
+def test_the_model_cannot_answer_an_approval_itself(no_card):
+    out = approval_hook.pre_tool_call("pa_task", {"action": "approve", "id": "x"})
+    assert _blocked(out) and "only the user" in out["message"]
+
+
+def test_unknown_and_writing_tools_ask_while_reading_tools_do_not(no_card):
+    assert approval_hook.needs_approval("read_file", {"path": "/tmp/x"}) is None
+    assert approval_hook.needs_approval("web_search", {"query": "weather"}) is None
+    assert approval_hook.needs_approval("write_file", {"path": "/tmp/x"})[0] == "tool.files"
+    assert approval_hook.needs_approval("cronjob_manage", {"action": "create"}) is not None
+    assert approval_hook.needs_approval("delegate_task", {"goal": "x"}) is not None
+    assert approval_hook.needs_approval("some_new_tool", {}) is not None
+    assert approval_hook.needs_approval("pa_files", {"command": "find report"}) is None
+    assert approval_hook.needs_approval("pa_files", {"command": "trash ~/Desktop/a.txt"}) is not None

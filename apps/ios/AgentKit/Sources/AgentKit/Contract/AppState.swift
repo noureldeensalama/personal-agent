@@ -243,10 +243,12 @@ extension AppState {
             public var created: Double = 0
             /// Questions: the answers to offer.
             public var options: [String] = []
+            /// Approvals: exactly what will happen (the command, the email, the file), word for word.
+            public var detail = ""
 
             public init() {}
 
-            enum CodingKeys: String, CodingKey { case id, kind, title, risk, expires, created, options }
+            enum CodingKeys: String, CodingKey { case id, kind, title, risk, expires, created, options, detail }
 
             public init(from decoder: any Decoder) throws {
                 let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -257,6 +259,7 @@ extension AppState {
                 expires = c.lenient(.expires, or: expires)
                 created = c.lenient(.created, or: created)
                 options = c.list(.options)
+                detail = c.lenient(.detail, or: detail)
             }
         }
 

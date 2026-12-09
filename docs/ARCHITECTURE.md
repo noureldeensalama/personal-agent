@@ -37,6 +37,11 @@ folder, or read the loopback token, the paired-device list, pairing codes or SMT
 WebSocket connections only from the desktop app's own web view or from clients that send no `Origin` (the plugin,
 the phone, the wake listener, a node), so a web page open in a browser cannot connect.
 
+Known limit: the phone talks to the core over plain `ws://` on your home network, so someone on the same
+network who can watch its traffic could copy the phone's device token. Pair on a network you trust, and remove a
+device (Settings, or `client_auth.py remove`) if in doubt. Encrypting this link (TLS with a certificate pinned
+in the pairing QR code) is planned for v0.2.
+
 Known limit: the loopback token is a file readable by your user account, so another program you run yourself
 can connect as the desktop. Personal Agent trusts your account, as every desktop app does; what it does not
 trust is the agent, which is why the rules above apply to the agent's own tools.
