@@ -37,6 +37,7 @@ export function fixtureSettings(over = {}) {
     voice: 'af_heart',
     mic_mode: 'push_to_talk',
     spoken_replies: true,
+    accent: 'teal',
     voice_speed: 1.0,
     voice_expressiveness: 'normal',
     voice_pause: 'normal',
@@ -48,6 +49,7 @@ export function fixtureSettings(over = {}) {
       voice_speed: ['0.80', '0.85', '0.90', '0.95', '1.00', '1.05', '1.10', '1.15', '1.20'],
       voice_expressiveness: ['low', 'normal', 'high'],
       voice_pause: ['short', 'normal', 'long'],
+      accent: ['teal', 'violet', 'blue', 'amber', 'rose', 'lime'],
     },
     ...over,
   };

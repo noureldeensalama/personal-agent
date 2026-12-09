@@ -11,6 +11,7 @@ import { ask } from './ask.js';
 import { connect } from './socket.js';
 import { appStore } from './store.js';
 import { assistantName } from './assistant.js';
+import { bootAccent } from '../accent.js';
 
 const THEME_KEY = 'pa-theme';
 
@@ -49,6 +50,9 @@ class Boundary extends React.Component {
 }
 
 applyTheme();
+// The accent the user picked, from this window's cache (or `?accent=`) before the first paint; the core's word follows
+// with the document (socket.js).
+bootAccent();
 // First run: the setup wizard covers the window until setup is finished or put off. Settings opens it again
 // with the `pa-setup-open` event. `?setup=1` forces it for design work.
 export const SETUP_OPEN = 'pa-setup-open';
@@ -61,16 +65,16 @@ function Root() {
     // can take longer than one request's wait. Gives up after two minutes; Settings can always open setup.
     let alive = true;
     const started = Date.now();
-    const check = () => setupRequest('state').then(out => {
+    let forced = null;
+    try { forced = new URLSearchParams(window.location.search).get('setup'); } catch {}
+    // `?setup=0` keeps the wizard closed (design mode: the views behind it, whatever the fixture says).
+    const check = () => forced === '0' ? null : setupRequest('state').then(out => {
       if (!alive) return;
       if (out.error) { if (Date.now() - started < 120000) setTimeout(check, 2000); return; }
       if (!out.setup_done) setSetup(true);
     });
     check();
-    try {
-      const forced = new URLSearchParams(window.location.search).get('setup');
-      if (forced) { setStartAt(Math.max(0, Number(forced) - 1) || 0); setSetup(true); }   // ?setup=3 opens step 3
-    } catch {}
+    if (forced && forced !== '0') { setStartAt(Math.max(0, Number(forced) - 1) || 0); setSetup(true); }   // ?setup=3 opens step 3
     const open = e => { setStartAt(Math.max(0, Number(e?.detail?.step || 1) - 1)); setSetup(true); };
     window.addEventListener(SETUP_OPEN, open);
     return () => { alive = false; window.removeEventListener(SETUP_OPEN, open); };

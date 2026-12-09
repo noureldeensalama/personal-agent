@@ -28,6 +28,48 @@
   will-change: transform;
 }
 .orb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The orb's aura: the light it throws on the stage, under the dots. Two layers of plain radial gradients (no blur, so
+   nothing is filtered over the canvas): the accent's own gradient (`--orb-from` into `--orb-to`), and a second light in
+   the state's colour that comes up over it. The whole aura breathes with transform and opacity, at the state's pace:
+   slow at rest, quicker while listening or speaking, still when the agent is in trouble or asleep. */
+.orb-aura {
+  --aura-k: 0.75;
+  --aura-t: 9s;
+  --aura-s: 0;
+  position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
+  translate: -50% -50%;
+  opacity: var(--aura-k);
+  transition: opacity 700ms ease;
+  animation: orb-aura var(--aura-t) cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.orb-aura::before, .orb-aura::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
+.orb-aura::before {
+  background:
+    radial-gradient(closest-side at 42% 40%, color-mix(in srgb, var(--orb-from) 15%, transparent), transparent 72%),
+    radial-gradient(closest-side at 60% 62%, color-mix(in srgb, var(--orb-to) 12%, transparent), transparent 78%);
+}
+.orb-aura::after {
+  --aura-c: var(--orb-from);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--aura-c) 20%, transparent), transparent 70%);
+  opacity: var(--aura-s);
+  transition: opacity 600ms ease;
+}
+:root[data-theme="light"] .orb-aura { --aura-k: 0.6; }
+.orb[data-state="listening"] .orb-aura { --aura-k: 1; --aura-t: 2.6s; --aura-s: 0.7; }
+.orb[data-state="speaking"] .orb-aura { --aura-k: 1; --aura-t: 2.2s; --aura-s: 0.5; }
+.orb[data-state="thinking"] .orb-aura { --aura-k: 0.9; --aura-t: 3.4s; --aura-s: 0.8; }
+.orb[data-state="thinking"] .orb-aura::after { --aura-c: var(--orb-think-b); }
+.orb[data-state="working"] .orb-aura { --aura-k: 0.85; --aura-t: 4.2s; --aura-s: 0.4; }
+.orb[data-state="needs-you"] .orb-aura { --aura-k: 0.9; --aura-t: 5s; --aura-s: 0.75; }
+.orb[data-state="needs-you"] .orb-aura::after { --aura-c: var(--warning); }
+.orb[data-state="error"] .orb-aura { --aura-k: 0.45; --aura-s: 0.6; animation: none; }
+.orb[data-state="error"] .orb-aura::after { --aura-c: var(--danger); }
+.orb[data-state="asleep"] .orb-aura { --aura-k: 0.18; animation: none; }
+@keyframes orb-aura {
+  0%, 100% { transform: scale(0.96); }
+  50% { transform: scale(1.04); }
+}
 .orb-hit, .orb-ring { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; }
 .orb-hit { border: 0; background: transparent; pointer-events: auto; cursor: pointer; padding: 0; }
 
@@ -336,7 +378,8 @@
 .rail-home { margin-bottom: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Nothing travels; colours still cross-fade (the status word's colour, the dots in the engine). */
+  /* Nothing travels; colours still cross-fade (the status word's colour, the dots in the engine). The aura holds still. */
+  .orb-aura { animation: none; }
   .orb, .tx, .stage-panel, .stage-need, .stage-chips, .stage-composer, .stage-headline { transition-duration: 1ms; }
   .stage-status { transition: opacity var(--stage-fade), color 560ms ease; }
   .glance, .stage-panel-in, .stage-need, .stage-chip, .stage-hint, .stage-headline { animation: none; }

@@ -11,6 +11,7 @@
 // out by layout.js from the stage's size and scene; all of it moves with
 // transforms.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { currentAccent, subscribeAccent } from '../../accent.js';
 import { appStore, useAppState, useLink, useStore } from '../store.js';
 import { useAssistantName, useNow } from '../hooks.js';
 import { navStore } from '../nav.js';
@@ -57,6 +58,13 @@ const shownCards = Object.assign(new Set(), { turn: 0 });
 
 const typing = t => t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA' || t?.tagName === 'SELECT' || !!t?.isContentEditable;
 const paletteUp = () => !!document.querySelector('.pal-veil');
+
+// The accent colour (src/accent.js): the orb and its status word re-read their colours when it changes.
+function useAccent() {
+  const [accent, setAccent] = useState(currentAccent);
+  useEffect(() => subscribeAccent(setAccent), []);
+  return accent;
+}
 
 function useTheme() {
   const read = () => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
@@ -174,6 +182,7 @@ export default function Stage({ onLeave }) {
   const data = useAppState(d => d);
   const name = useAssistantName();
   const theme = useTheme();
+  const accent = useAccent();
   const now = useNow(20);
   const [seed, setSeed] = useState({ text: '', n: 0 });
   const [awakeAt, setAwakeAt] = useState(() => Date.now());
@@ -478,7 +487,7 @@ export default function Stage({ onLeave }) {
 
   return (
     <div className="stage" ref={ref} data-scene={scene} data-orb={orbState} data-palette={palette} data-work={activity || undefined}>
-      <Orb state={orbState} orb={layout.orb} theme={theme} ambient={ambient} streams={streams} steps={steps} activity={activity} recall={inner.recall} plan={plan} ink={ink} onAsk={() => openComposer()} stageRef={ref} label={label} />
+      <Orb state={orbState} orb={layout.orb} theme={theme} accent={accent} ambient={ambient} streams={streams} steps={steps} activity={activity} recall={inner.recall} plan={plan} ink={ink} onAsk={() => openComposer()} stageRef={ref} label={label} />
       <RecallLabel label={recallLabel} orb={layout.orb} theme={theme} />
 
       <div className={`stage-ring${scene === 'calm' ? ' stage-ring-on' : ''}`} aria-hidden={scene !== 'calm'}>

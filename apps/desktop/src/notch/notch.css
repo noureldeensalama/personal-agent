@@ -120,7 +120,7 @@ body { overflow: hidden; font-size: 13px; line-height: 20px; }
 }
 /* Each state has its own colour, so it reads with motion off too: ready and answering teal into violet, thinking
    violet, working teal, waiting on the user amber, a problem red, not set up an empty ring, offline grey. */
-[data-state="thinking"] .notch-orb { --orb-a: var(--secondary-text); --orb-b: var(--secondary); animation-duration: 1.6s; }
+[data-state="thinking"] .notch-orb { --orb-a: var(--orb-think-a); --orb-b: var(--orb-think-b); animation-duration: 1.6s; }
 [data-state="answering"] .notch-orb { animation-duration: 2.4s; }
 /* Working: teal, and a light runs round the rim. */
 [data-state="working"] .notch-orb { --orb-a: var(--accent); --orb-b: var(--accent-strong); animation-duration: 2.4s; }

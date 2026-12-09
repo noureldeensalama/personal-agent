@@ -9,6 +9,7 @@
 import { initialModel, reduce, wantsState, withLink } from './notchLogic.js';
 import { isAction } from '../app/actions.js';
 import { assistantName, nameFromFrame, setAssistantName } from '../app/assistant.js';
+import { accentFrame } from '../accent.js';
 
 export const WINDOW = 'notch';
 export const DO_TIMEOUT_MS = 10000;
@@ -44,6 +45,7 @@ export function createNotchClient(transport, opts = {}) {
     if (!frame || typeof frame !== 'object') return;
     const name = nameFromFrame(frame);
     if (name !== undefined) setAssistantName(name);
+    accentFrame(frame);
     if (frame.role === 'app_done') {
       const p = pending.get(frame.id);
       if (!p) return;

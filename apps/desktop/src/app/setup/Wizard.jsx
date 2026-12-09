@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { STEPS, onPaired, setupRequest } from './setupApi.js';
 import { socket } from '../socket.js';
+import Swatches from '../Swatches.jsx';
+import { ACCENTS, applyAccent, cleanAccent, currentAccent } from '../../accent.js';
 import './setup.css';
 
 const PROVIDER_HELP = {
@@ -13,10 +15,11 @@ const PROVIDER_HELP = {
   ollama: 'Models running on this computer. Install Ollama and pull a model first.',
 };
 
-function Orb({ name, state = 'idle', pulse = 0 }) {
+function Orb({ name, state = 'idle', pulse = 0, celebrate = false }) {
   return (
     <div className={`su-orb su-orb--${state}`} aria-hidden="true">
       <div className="su-orb-glow" />
+      {celebrate ? <><i className="su-orb-ring" /><i className="su-orb-ring" /></> : null}
       <div className="su-orb-core" key={pulse} data-pulse={pulse ? '1' : undefined} />
       <div className="su-orb-caption">{name || 'Personal Agent'}</div>
     </div>
@@ -40,6 +43,49 @@ function Actions({ onBack, onSkip, onNext, nextLabel = 'Continue', busy, nextDis
 function Problem({ text }) {
   if (!text) return null;
   return <p className="su-problem" role="alert">{text}</p>;
+}
+
+// The accent colour, picked beside the name: the orb in the rail takes it at once. Saved as it is picked (the setup
+// `accent` op), like every other choice here; a refusal puts the saved one back.
+function AccentChoice({ state, onSaved, nav }) {
+  const [value, setValue] = useState(cleanAccent(state.accent));
+  const [error, setError] = useState('');
+  const timer = useRef(0);
+  const pending = useRef(null);   // the save waiting for the choice to rest; sent at once if the step closes first
+  const flush = () => {
+    clearTimeout(timer.current);
+    const save = pending.current;
+    pending.current = null;
+    save?.();
+  };
+  useEffect(() => flush, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = name => {
+    const saved = cleanAccent(state.accent);
+    setValue(name);
+    setError('');
+    applyAccent(name);
+    nav.blip();
+    clearTimeout(timer.current);
+    pending.current = async () => {
+      const out = await setupRequest('accent', { accent: name });
+      if (out.error) {
+        if (currentAccent() === name) applyAccent(saved);
+        setValue(saved);
+        setError(out.error);
+        return;
+      }
+      onSaved({ accent: out.accent || name });
+    };
+    timer.current = setTimeout(flush, 280);
+  };
+  return (
+    <div className="su-field su-accent">
+      <span id="su-accent-label">Colour</span>
+      <Swatches value={value} options={state.accents?.length ? state.accents : ACCENTS} onPick={pick} label="Colour" size="lg" />
+      <span className="su-accent-hint">The orb, buttons and highlights. You can change it in Settings.</span>
+      <Problem text={error} />
+    </div>
+  );
 }
 
 // ---- 1. name --------------------------------------------------------------------------------------------
@@ -68,6 +114,7 @@ function NameStep({ state, onSaved, nav }) {
         <input ref={input} value={name} maxLength={40} placeholder="Personal Agent" autoComplete="off"
           onChange={e => { setName(e.target.value); nav.preview(e.target.value); }} />
       </label>
+      <AccentChoice state={state} onSaved={onSaved} nav={nav} />
       <Problem text={error} />
       <Actions onSkip={nav.next} busy={busy} />
     </form>
@@ -430,12 +477,14 @@ export default function Wizard({ onClose, onAsk, startAt = 0 }) {
   useEffect(() => {
     setupRequest('state').then(out => {
       setState(out.error ? { presets: [] } : out);
+      if (!out.error && out.accent) applyAccent(out.accent);
     });
   }, []);
   const nav = useMemo(() => ({
     next: () => { setDir('fwd'); setStep(s => Math.min(s + 1, STEPS.length)); },
     back: () => { setDir('back'); setStep(s => Math.max(s - 1, 0)); },
     preview: value => { setPreviewName(value); setPulse(p => p + 1); },
+    blip: () => setPulse(p => p + 1),
   }), []);
   if (!state) return <div className="su-shell su-loading"><Orb state="thinking" /></div>;
   const saved = next => setState(s => ({ ...s, ...next }));
@@ -445,7 +494,7 @@ export default function Wizard({ onClose, onAsk, startAt = 0 }) {
   return (
     <div className="su-shell">
       <aside className="su-rail">
-        <Orb name={name} state={step === STEPS.length ? 'speaking' : 'idle'} pulse={pulse} />
+        <Orb name={name} state={step === STEPS.length ? 'speaking' : 'idle'} pulse={pulse} celebrate={step === STEPS.length} />
         <ol className="su-steps" aria-label="Setup steps">
           {STEPS.map((s, i) => (
             <li key={s.id} className={i === step ? 'is-now' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>

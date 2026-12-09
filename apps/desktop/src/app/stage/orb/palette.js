@@ -24,15 +24,69 @@
 // `--orb-from`, `--orb-to`, `--warning` and `--danger-text` are read from the
 // page when there is one, so a change to the tokens recolours the orb; the
 // values below are the same tokens, for node tests and for a page without CSS.
+//
+// The accent (src/accent.js, `data-accent` on the root) moves the orb with it:
+// each accent has its own gradient (`--orb-from` / `--orb-to` in tokens.css)
+// and its own listening and speaking shades. Where an accent would land on a
+// state's hue (violet on thinking, blue on working) that state takes teal, the
+// brand's other end, so states still tell apart (tests/accent.test.mjs).
 
 export const PALETTE_STATES = Object.freeze([
   'idle', 'listening', 'thinking', 'working', 'speaking', 'needs-you', 'error', 'asleep',
 ]);
 
-/** The token values tokens.css gives each theme (the fallbacks when there is no page to read). */
+const STATUS = Object.freeze({
+  dark: Object.freeze({ bg: '#0B1020', warning: '#FBBF24', danger: '#FB7185' }),
+  light: Object.freeze({ bg: '#F7F9FC', warning: '#B45309', danger: '#BE123C' }),
+});
+
+// Per accent and theme: the gradient (the same values as tokens.css) and the states that follow the accent.
+// Dark: the face is the bright accent, the edge its companion sunk into the background; listening is a pale tint of
+// the accent on a deep edge. Light: the face is the deep end (`to`), the edge the mid accent (`from`); listening is
+// the accent's strong shade on a pale edge.
+const TEAL_THINK = Object.freeze({
+  dark: { core: '#99F6E4', rim: '#0F766E', ink: '#5EEAD4' },
+  light: { core: '#0F766E', rim: '#5EEAD4', ink: '#0F766E' },
+});
+export const ACCENT_ORB = Object.freeze({
+  teal: {
+    dark: { from: '#2DD4BF', to: '#8B5CF6', listening: { core: '#99F6E4', rim: '#0F766E', ink: '#5EEAD4' }, speaking: { core: '#E6FFFB', ink: '#CCFBF1' } },
+    light: { from: '#14B8A6', to: '#7C3AED', listening: { core: '#0F766E', rim: '#5EEAD4', ink: '#0F766E' }, speaking: { core: '#134E4A', ink: '#134E4A' } },
+  },
+  violet: {
+    dark: { from: '#A78BFA', to: '#6366F1', listening: { core: '#DDD6FE', rim: '#5B21B6', ink: '#C4B5FD' }, speaking: { core: '#F5F3FF', ink: '#EDE9FE' }, thinking: TEAL_THINK.dark },
+    light: { from: '#8B5CF6', to: '#4C1D95', listening: { core: '#7C3AED', rim: '#DDD6FE', ink: '#6D28D9' }, speaking: { core: '#2E1065', ink: '#2E1065' }, thinking: TEAL_THINK.light },
+  },
+  blue: {
+    dark: { from: '#60A5FA', to: '#8B5CF6', listening: { core: '#BFDBFE', rim: '#1E40AF', ink: '#93C5FD' }, speaking: { core: '#EFF6FF', ink: '#DBEAFE' }, working: TEAL_THINK.dark },
+    light: { from: '#3B82F6', to: '#1E3A8A', listening: { core: '#2563EB', rim: '#BFDBFE', ink: '#1D4ED8' }, speaking: { core: '#172554', ink: '#172554' }, working: TEAL_THINK.light },
+  },
+  amber: {
+    dark: { from: '#FB923C', to: '#DB2777', listening: { core: '#FED7AA', rim: '#9A3412', ink: '#FDBA74' }, speaking: { core: '#FFF7ED', ink: '#FFEDD5' } },
+    light: { from: '#CA8A04', to: '#5C3A06', listening: { core: '#7D5402', rim: '#FCD9A8', ink: '#6A4602' }, speaking: { core: '#3B2604', ink: '#3B2604' } },
+  },
+  rose: {
+    dark: { from: '#F07CC8', to: '#8B5CF6', listening: { core: '#FBCFE8', rim: '#9D174D', ink: '#F9A8D4' }, speaking: { core: '#FDF2F8', ink: '#FCE7F3' } },
+    light: { from: '#D0359C', to: '#6B0F4B', listening: { core: '#B81A85', rim: '#FBCFE8', ink: '#9D1772' }, speaking: { core: '#500724', ink: '#500724' } },
+  },
+  lime: {
+    dark: { from: '#A3E635', to: '#0D9488', listening: { core: '#D9F99D', rim: '#3F6212', ink: '#BEF264' }, speaking: { core: '#F7FEE7', ink: '#ECFCCB' } },
+    light: { from: '#65A30D', to: '#2F4A0B', listening: { core: '#4D7C0F', rim: '#D9F99D', ink: '#3F6212' }, speaking: { core: '#1A2E05', ink: '#1A2E05' } },
+  },
+});
+export const ORB_ACCENTS = Object.freeze(Object.keys(ACCENT_ORB));
+
+/** The token values tokens.css gives each theme for an accent (the fallbacks when there is no page to read). */
+export function tokensFor(theme = 'dark', accent = 'teal') {
+  const t = theme === 'light' ? 'light' : 'dark';
+  const a = ACCENT_ORB[accent] ? accent : 'teal';
+  return { from: ACCENT_ORB[a][t].from, to: ACCENT_ORB[a][t].to, ...STATUS[t] };
+}
+
+/** The teal tokens, per theme. */
 export const TOKENS = Object.freeze({
-  dark: Object.freeze({ from: '#2DD4BF', to: '#8B5CF6', bg: '#0B1020', warning: '#FBBF24', danger: '#FB7185' }),
-  light: Object.freeze({ from: '#14B8A6', to: '#7C3AED', bg: '#F7F9FC', warning: '#B45309', danger: '#BE123C' }),
+  dark: Object.freeze(tokensFor('dark')),
+  light: Object.freeze(tokensFor('light')),
 });
 
 const HEX6 = /^#[0-9A-F]{6}$/i;
@@ -72,64 +126,87 @@ function tokenPairs(theme, t) {
 
 const BASE = {
   dark: {
-    listening: { core: '#99F6E4', rim: '#0F766E', ink: '#5EEAD4' },
     thinking: { core: '#C4B5FD', rim: '#4C1D95', ink: '#C4B5FD' },
     working: { core: '#7DD3FC', rim: '#1E3A8A', ink: '#7DD3FC' },
-    speaking: { core: '#E6FFFB', rim: '#6D28D9', ink: '#CCFBF1' },
+    speaking: { rim: '#6D28D9' },
     'needs-you': { rim: '#78350F' },
     error: { rim: '#881337' },
     asleep: { core: '#6B78A0', rim: '#1A2440', ink: '#8C97B2' },
   },
   light: {
-    listening: { core: '#0F766E', rim: '#5EEAD4', ink: '#0F766E' },
     thinking: { core: '#5B21B6', rim: '#C4B5FD', ink: '#5B21B6' },
     working: { core: '#075985', rim: '#7DD3FC', ink: '#075985' },
-    speaking: { core: '#134E4A', rim: '#A78BFA', ink: '#134E4A' },
+    speaking: { rim: '#A78BFA' },
     'needs-you': { rim: '#FCD34D' },
     error: { rim: '#FDA4AF' },
     asleep: { core: '#5F6A80', rim: '#A3AEC2', ink: '#5F6A80' },
   },
 };
 
-function build(theme, tokens) {
+// The accent's own states: listening and speaking always, and the state it would otherwise collide with.
+function accentPairs(theme, accent) {
+  const own = ACCENT_ORB[accent]?.[theme] || ACCENT_ORB.teal[theme];
+  const out = { listening: own.listening, speaking: own.speaking };
+  if (own.thinking) out.thinking = own.thinking;
+  if (own.working) out.working = own.working;
+  return out;
+}
+
+function build(theme, tokens, accent = 'teal') {
   const own = tokenPairs(theme, tokens);
+  const acc = accentPairs(theme, accent);
   const out = {};
-  for (const state of PALETTE_STATES) out[state] = Object.freeze({ ...BASE[theme][state], ...own[state] });
+  for (const state of PALETTE_STATES) out[state] = Object.freeze({ ...BASE[theme][state], ...acc[state], ...own[state] });
   return Object.freeze(out);
 }
 
-export const PALETTE = Object.freeze({ dark: build('dark', TOKENS.dark), light: build('light', TOKENS.light) });
+/** Every accent's palette in both themes, from the built-in token copy. */
+export const PALETTES = Object.freeze(Object.fromEntries(ORB_ACCENTS.map(a => [a, Object.freeze({
+  dark: build('dark', tokensFor('dark', a), a),
+  light: build('light', tokensFor('light', a), a),
+})])));
 
-// The page's own token values, read once per theme the page is showing (a theme switch reads again).
-const live = { dark: null, light: null };
+/** The teal palette (the default accent). */
+export const PALETTE = PALETTES.teal;
 
-function readTokens(theme) {
+// The page's own token values, read once per theme and accent the page is showing (a switch reads again).
+const live = new Map();
+
+/** The accent the page shows (`data-accent` on the root), or teal without a page. */
+export function pageAccent() {
+  const a = globalThis.document?.documentElement?.dataset?.accent;
+  return ACCENT_ORB[a] ? a : 'teal';
+}
+
+function readTokens(theme, accent) {
   const doc = globalThis.document;
   if (!doc?.documentElement || typeof globalThis.getComputedStyle !== 'function') return null;
   const shown = doc.documentElement.dataset?.theme === 'light' ? 'light' : 'dark';
-  if (shown !== theme) return null;
-  if (live[theme]) return live[theme];
+  if (shown !== theme || pageAccent() !== accent) return null;
+  const key = `${theme}:${accent}`;
+  if (live.has(key)) return live.get(key);
   const css = globalThis.getComputedStyle(doc.documentElement);
+  const t = tokensFor(theme, accent);
   const pick = (name, fallback) => {
     const v = String(css.getPropertyValue(name) || '').trim();
     return HEX6.test(v) ? v.toUpperCase() : fallback;
   };
-  const t = TOKENS[theme];
   const read = { from: pick('--orb-from', t.from), to: pick('--orb-to', t.to), bg: pick('--bg-0', t.bg), warning: pick('--warning', t.warning), danger: pick('--danger-text', t.danger) };
-  live[theme] = build(theme, read);
-  return live[theme];
+  const set = build(theme, read, accent);
+  live.set(key, set);
+  return set;
 }
 
-/** Forget what was read from the page (the tokens or the theme changed). */
+/** Forget what was read from the page (the tokens, the theme or the accent changed). */
 export function refreshTokens() {
-  live.dark = null;
-  live.light = null;
+  live.clear();
 }
 
-/** The pairs for a theme: the page's tokens when it has them, else the built-in copy. */
-export function paletteFor(theme = 'dark') {
+/** The pairs for a theme and an accent (the page's own by default): the page's tokens when it has them, else the built-in copy. */
+export function paletteFor(theme = 'dark', accent = pageAccent()) {
   const t = theme === 'light' ? 'light' : 'dark';
-  return readTokens(t) || PALETTE[t];
+  const a = ACCENT_ORB[accent] ? accent : 'teal';
+  return readTokens(t, a) || PALETTES[a][t];
 }
 
 // The states that follow one another in a real turn or a real day. These must
@@ -162,8 +239,8 @@ export function colorMs(from, to) {
  * pushed toward the light (dark theme) or deepened (light theme), so a state's
  * active signal is always its own hue.
  */
-export function colorsOf(state, theme = 'dark', out = new Float32Array(9)) {
-  const set = paletteFor(theme);
+export function colorsOf(state, theme = 'dark', out = new Float32Array(9), accent = pageAccent()) {
+  const set = paletteFor(theme, accent);
   const p = set[state] || set.idle;
   const core = rgb(p.core);
   const rim = rgb(p.rim);
@@ -176,8 +253,8 @@ export function colorsOf(state, theme = 'dark', out = new Float32Array(9)) {
 }
 
 /** The status word's colour for a state, as CSS. */
-export const inkOf = (state, theme = 'dark') => {
-  const set = paletteFor(theme);
+export const inkOf = (state, theme = 'dark', accent = pageAccent()) => {
+  const set = paletteFor(theme, accent);
   return (set[state] || set.idle).ink;
 };
 

@@ -877,3 +877,83 @@
   color: var(--text); background: var(--bg-0); border: 1px solid var(--hairline-strong); border-radius: 8px;
 }
 .need-detail:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* ---- The accent colour picker (Swatches.jsx) ----------------------------------------------------------------------
+   Each swatch is a small solid disc in its own accent (`data-accent-scope`, tokens.css), with a faint highlight at its
+   upper left so it reads as a little sphere, like the orb it colours. The chosen one wears a ring in its own colour
+   (3:1 or better on the window in both themes) and a check in --on-accent (3.7:1 or better on every fill). */
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatch {
+  --d: 22px;
+  position: relative;
+  width: calc(var(--d) + 10px);
+  height: calc(var(--d) + 10px);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.swatches-lg .swatch { --d: 28px; }
+.swatch-fill {
+  width: var(--d);
+  height: var(--d);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background:
+    radial-gradient(ellipse 42% 32% at 34% 28%, color-mix(in srgb, white 34%, transparent), transparent),
+    var(--accent);
+  box-shadow: inset 0 -2px 4px color-mix(in srgb, var(--orb-to) 30%, transparent), 0 1px 2px rgba(3, 6, 16, 0.25);
+  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+.swatch:hover .swatch-fill { transform: scale(1.1); }
+.swatch:active .swatch-fill { transform: scale(0.92); transition-duration: 90ms; }
+.swatch-on .swatch-fill {
+  box-shadow: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--accent), 0 1px 2px rgba(3, 6, 16, 0.25);
+}
+.swatch-check { animation: swatch-check 260ms var(--spring) both; }
+@keyframes swatch-check { from { opacity: 0; transform: scale(0.4); } }
+.swatch:focus-visible { outline-offset: 0; border-radius: 50%; }
+
+/* ---- Feel: every control answers the press, views arrive, the rail's marker slides in -------------------------------
+   One quick press (scale on the element itself, 90 ms down, eased back), the view sliding up a few pixels as it
+   arrives (200 ms, once, transform and opacity only), and the rail marker growing from its centre when a view is
+   chosen. Nothing moves at rest; under reduced motion none of it plays. */
+.btn, .seg-btn, .tool-btn, .rail-btn, .chip, .composer-send, .more, .glance-ask, .live-more {
+  transition-property: background-color, border-color, color, transform, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+.btn:active:not(:disabled), .seg-btn:active:not(:disabled), .tool-btn:active, .rail-btn:active:not(:disabled),
+.chip:active, .composer-send:active:not(:disabled), .more:active, .glance-ask:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.seg-on { transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out), color 200ms var(--ease-out); }
+.btn-primary { box-shadow: inset 0 1px 0 color-mix(in srgb, white 18%, transparent), 0 1px 2px rgba(3, 6, 16, 0.2); }
+.rail-on::before { animation: rail-mark 260ms var(--ease-out) both; transform-origin: 50% 50%; }
+@keyframes rail-mark { from { transform: scaleY(0.2); opacity: 0; } }
+.view, .stage { animation: view-in 220ms var(--ease-out) both; }
+@keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
+.stage { animation-name: stage-in; animation-duration: 320ms; }
+@keyframes stage-in { from { opacity: 0; } }
+
+/* Today's next step: the one surface on the page, lit faintly from its upper left in the accent, with a hairline of
+   light along its top edge. Still a flat fill with a hairline (no shadow, no side bar). */
+.next {
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 55%),
+    var(--bg-1);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 5%, transparent);
+}
+:root[data-theme="light"] .next { box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .view, .stage, .rail-on::before, .swatch-check { animation: none; }
+  .btn:active, .seg-btn:active, .tool-btn:active, .rail-btn:active, .chip:active, .composer-send:active, .more:active,
+  .glance-ask:active, .swatch:active .swatch-fill, .swatch:hover .swatch-fill { transform: none; }
+}

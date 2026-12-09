@@ -1,7 +1,7 @@
 // Settings: the agent's name and model, its voice, quiet hours, the health
 // checks, and what it fixed by itself. A setting the core cannot change yet is
 // shown as it stands with one line saying how to change it.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useAppState, useStore } from '../store.js';
 import { useAct, useAssistantName } from '../hooks.js';
 import { Btn, Chip, Empty, Note, Section, View } from '../ui.jsx';
@@ -13,6 +13,8 @@ import { SpeakerIcon } from '../../icons.jsx';
 import { homeItems, homeStore, setHomeShow } from '../stage/home.js';
 import { DEFAULT_NAME } from '../assistant.js';
 import { socket } from '../socket.js';
+import Swatches from '../Swatches.jsx';
+import { applyAccent, currentAccent, subscribeAccent } from '../../accent.js';
 
 const LABELS = {
   autonomy: { full: 'Full: acts, then tells you', safe: 'Safe: asks before anything risky', off: 'Off: only answers' },
@@ -142,6 +144,42 @@ function Typed({ id, label, hint, shown, toValue, placeholder, wide = false }) {
         autoComplete="off"
         spellCheck={false}
       />
+    </Control>
+  );
+}
+
+// The accent colour (health.settings.accent, one of options.accent). The swatches show what the page shows
+// (accent.js, the one writer: the core's word, the wizard's pick, this row's pick), and a pick recolours the page at
+// once, so arrowing through the swatches previews each colour. The core is told once the choice rests (one request,
+// not one per arrow press) or at once if the row goes away first; a refusal puts back the colour from before.
+function Accent({ options }) {
+  const act = useAct();
+  const value = useSyncExternalStore(subscribeAccent, currentAccent, currentAccent);
+  const timer = useRef(0);
+  const pending = useRef(null);    // the save waiting for the choice to rest
+  const before = useRef(null);     // the colour on screen when this run of picks began
+  const flush = () => {
+    clearTimeout(timer.current);
+    const save = pending.current;
+    pending.current = null;
+    save?.();
+  };
+  useEffect(() => flush, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = name => {
+    if (before.current === null) before.current = currentAccent();
+    applyAccent(name);
+    clearTimeout(timer.current);
+    pending.current = async () => {
+      const back = before.current;
+      before.current = null;
+      const res = await act.run('setting_set', { key: 'accent', value: name });
+      if (!res.ok && currentAccent() === name) applyAccent(back);
+    };
+    timer.current = setTimeout(flush, 280);
+  };
+  return (
+    <Control label="Accent colour" hint="Buttons, highlights, focus and the orb, in this window and the notch." note={act.note?.ok ? null : act.note}>
+      <Swatches value={value} options={options} onPick={pick} />
     </Control>
   );
 }
@@ -384,6 +422,12 @@ export function SettingsContent() {
           <Section title="Agent" labelId="set-agent">
             <Agent model={health?.model} brain={brain} />
           </Section>
+
+          {options.accent?.length ? (
+            <Section title="Appearance" labelId="set-look">
+              <Accent options={options.accent} />
+            </Section>
+          ) : null}
 
           <Section title="Voice" labelId="set-voice" aside={voices.length ? `${voices.length} installed` : undefined}>
             {voices.length ? (

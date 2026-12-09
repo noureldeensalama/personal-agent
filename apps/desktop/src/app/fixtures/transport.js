@@ -37,6 +37,11 @@ function nameParam() {
   try { return new URLSearchParams(globalThis.location?.search || '').get('name') || ''; } catch { return ''; }
 }
 
+// `?accent=<name>` starts the document with that accent, so Settings and the wizard show it chosen.
+function accentParam() {
+  try { return new URLSearchParams(globalThis.location?.search || '').get('accent') || ''; } catch { return ''; }
+}
+
 // The setup wizard's answers in design mode: synthetic, nothing is saved.
 const PRESETS = [
   { id: 'professional', label: 'Professional', sample: 'Done. I moved the three invoices to Finance and renamed them by date.' },
@@ -50,11 +55,20 @@ const AGENTS = [
   { name: 'inbox-helper', title: 'Inbox helper', description: 'Drafts email replies in your voice and sends them only after you approve each one.', approval: 'always', origin: 'builtin', on: true },
   { name: 'researcher', title: 'Researcher', description: 'Researches a question on the web and answers with sources you can check.', approval: 'risky', origin: 'builtin', on: false },
 ];
-function setupAnswer(f, emitLater) {
+// The accent is one setting for the wizard and Settings alike, as in the core: `shared.accent` is read and written by
+// both (fixtureTransport points it at its document's settings).
+const ACCENT_NAMES = ['teal', 'violet', 'blue', 'amber', 'rose', 'lime'];
+function setupAnswer(f, emitLater, shared = { accent: 'teal' }) {
   const base = { agent_name: 'Personal Agent', personality: 'friendly', personality_custom: '', voice: '',
-    mic_mode: 'push_to_talk', provider: '', model: '', has_key: false, setup_done: false, setup_step: 1, presets: PRESETS };
+    mic_mode: 'push_to_talk', provider: '', model: '', has_key: false, setup_done: false, setup_step: 1, presets: PRESETS,
+    accent: shared.accent, accents: ACCENT_NAMES };
   switch (f.op) {
     case 'state': case 'name': case 'voice': return { ...base, ...(f.name ? { agent_name: f.name } : {}) };
+    case 'accent': {
+      if (!ACCENT_NAMES.includes(f.accent)) return { error: 'Pick one of the colours shown.' };
+      shared.accent = f.accent;
+      return { ...base, accent: f.accent };
+    }
     case 'preview': case 'personality': return { ...base, preview: f.preset === 'custom'
       ? `Your agent will talk like this: ${f.custom || '…'}` : (PRESETS.find(p => p.id === f.preset) || PRESETS[1]).sample };
     case 'voice_install': {
@@ -96,6 +110,10 @@ export async function fixtureTransport(name = '1') {
   if (greeted) {
     state = { ...state, health: { ...state.health, settings: { ...state.health.settings, agent_name: greeted } } };
   }
+  const seeded = accentParam();
+  if (ACCENT_NAMES.includes(seeded)) {
+    state = { ...state, health: { ...state.health, settings: { ...state.health.settings, accent: seeded } } };
+  }
   const agentName = () => state.health?.settings?.agent_name || 'Personal Agent';
 
   const later = fn => setTimeout(fn, DELAY);
@@ -112,6 +130,11 @@ export async function fixtureTransport(name = '1') {
   const dropNeed = id => strip({ needs_you: state.strip.needs_you.filter(n => n.id !== id) });
   const secNow = () => Math.floor(Date.now() / 1000);
   const settings = patch => { state = { ...state, health: { ...state.health, settings: { ...state.health.settings, ...patch } } }; };
+  // The wizard's accent and Settings' accent are the same value, as in the core.
+  const accentLink = {
+    get accent() { return state.health?.settings?.accent || 'teal'; },
+    set accent(value) { settings({ accent: value }); },
+  };
 
   // voice_set and the voice_* settings: that voice becomes the live one, with its sound and these changes.
   function setVoice(id, changes) {
@@ -202,6 +225,11 @@ export async function fixtureTransport(name = '1') {
           settings({ agent_name: words });
           return { ok: true, message: `The agent is called ${words} from now on.`, keys: ['health'] };
         }
+        if (f.key === 'accent') {
+          if (!ACCENT_NAMES.includes(f.value)) return { ok: false, message: `Pick one of: ${ACCENT_NAMES.join(', ')}.` };
+          settings({ accent: f.value });
+          return { ok: true, message: 'Accent set.', keys: ['health'] };
+        }
         if (f.key === 'digest_times') {
           // As the core takes it: one "HH:MM", which moves only the afternoon digest.
           if (typeof f.value !== 'string' || !/^\d\d:\d\d$/.test(f.value)) return { ok: false, message: 'The afternoon digest is one time, like 15:00.' };
@@ -249,7 +277,7 @@ export async function fixtureTransport(name = '1') {
         if (a) a.on = !!f.on;
         emit({ role: 'agents', agents: AGENTS, changed: a ? { name: a.name, on: a.on } : null });
       });
-      else if (f.cmd === 'setup') later(() => emit({ role: 'setup', op: f.op, id: f.id, ...setupAnswer(f, (frame, ms, then) => setTimeout(() => { then?.(); emit(frame); }, ms)) }));
+      else if (f.cmd === 'setup') later(() => emit({ role: 'setup', op: f.op, id: f.id, ...setupAnswer(f, (frame, ms, then) => setTimeout(() => { then?.(); emit(frame); }, ms), accentLink) }));
       else if (f.cmd === 'app_state') later(() => emit({ role: 'app_state', data: state }));
       else if (f.cmd === 'app_get') {
         later(() => {

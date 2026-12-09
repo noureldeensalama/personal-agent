@@ -22,9 +22,11 @@
 - **iPhone and Apple Watch app** paired with a QR code over your home Wi-Fi: chat, see what it is doing, approve or deny. You build it in Xcode with your own Apple developer team; it has not been tested on a device yet.
 - **Plug-and-play agents.** Drop a folder with `agent.yaml` and `prompt.md` into `agents/`; three examples ship: a researcher, an inbox helper, a desk assistant.
 - **Bring your own key**: OpenRouter, Anthropic, OpenAI, NVIDIA's free hosted models (a free key from build.nvidia.com), or a local model with Ollama.
-- **Your agent, your name.** A first-run wizard sets its name, personality and voice.
+- **Your agent, your name, your colour.** A first-run wizard sets its name, personality and voice; pick one of six accent colours (all checked for contrast in dark and light) and the orb, buttons and notch follow it.
 
 What has been verified on a real machine, and what has not, is listed plainly in [docs/V0.1-CHECKLIST.md](docs/V0.1-CHECKLIST.md).
+
+![Today in each of the six accent colours](docs/images/accents.png)
 
 ## Quick start
 

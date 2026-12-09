@@ -13,6 +13,7 @@ import './notch.css';
 import { createNotchClient } from './client.js';
 import { CARD, cardLines, clockLeft, notchView, replyPhase, resizePlan, SETTLE_MS, windowSize } from './notchLogic.js';
 import { assistantName, subscribeAssistantName } from '../app/assistant.js';
+import { ACCENT_KEY, applyAccent, bootAccent } from '../accent.js';
 
 const THEME_KEY = 'pa-theme';
 const isTauri = typeof window !== 'undefined' && !!window.__TAURI_INTERNALS__;
@@ -36,6 +37,13 @@ function applyTheme() {
   set();
   mq.addEventListener?.('change', set);
   window.addEventListener('storage', e => { if (e.key === THEME_KEY) set(); });
+}
+
+// The accent: the cached one at once, then the core's (client.js), and the main window's change as it happens (the
+// two windows share localStorage, and a write there is a `storage` event here).
+function applyAccentNow() {
+  bootAccent();
+  window.addEventListener('storage', e => { if (e.key === ACCENT_KEY && e.newValue) applyAccent(e.newValue); });
 }
 
 async function pickTransport() {
@@ -206,6 +214,7 @@ function Notch({ client, design }) {
 
 async function main() {
   applyTheme();
+  applyAccentNow();
   const { transport, design } = await pickTransport();
   if (design) document.documentElement.classList.add('notch-design');
   const client = createNotchClient(transport, design ? { offlineAfterMs: 0 } : {});

@@ -48,7 +48,7 @@ function forceCanvas() {
   try { return new URLSearchParams(window.location.search).get('orb') === '2d'; } catch { return false; }
 }
 
-export default function Orb({ state, orb, theme, ambient = 0, shown = true, streams = 0, steps = 0, activity = '', recall = null, plan = null, ink = '', onAsk, stageRef, label }) {
+export default function Orb({ state, orb, theme, accent = 'teal', ambient = 0, shown = true, streams = 0, steps = 0, activity = '', recall = null, plan = null, ink = '', onAsk, stageRef, label }) {
   const name = useAssistantName();
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
@@ -111,7 +111,8 @@ export default function Orb({ state, orb, theme, ambient = 0, shown = true, stre
   }, []);
 
   useEffect(() => { engineRef.current?.setState(state); }, [state]);
-  useEffect(() => { engineRef.current?.setTheme(theme); }, [theme]);
+  // A theme or an accent change: the engine re-reads the tokens and cross-fades to the new colours.
+  useEffect(() => { engineRef.current?.setTheme(theme); }, [theme, accent]);
   // The world changed (stage/glance.js worldKey): one soft light crosses the surface.
   const lastAmbient = useRef(ambient);
   useEffect(() => {
@@ -171,6 +172,9 @@ export default function Orb({ state, orb, theme, ambient = 0, shown = true, stre
   const style = { width: size, height: size, transform: `translate3d(${orb.cx - size / 2}px, ${orb.cy - size / 2}px, 0) scale(${orb.scale})` };
   return (
     <div className="orb" style={style} data-state={state} data-palette={paletteState(state)}>
+      {/* The light the orb throws on the stage: two soft layers under the dots, in the accent's gradient and in the
+          state's own colour, breathing at the state's pace (stage.css). Gradients and opacity only, never a blur. */}
+      <i className="orb-aura" aria-hidden="true" style={{ width: orb.d0 * 1.7, height: orb.d0 * 1.7 }} />
       <canvas ref={canvasRef} className="orb-canvas" aria-hidden="true" />
       <i className="orb-ring" aria-hidden="true" style={{ width: orb.d0 * 1.02, height: orb.d0 * 1.02 }} />
       <PlanRing view={plan} size={size} ink={ink} />

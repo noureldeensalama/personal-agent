@@ -40,6 +40,8 @@
   --scrim: rgba(3, 6, 16, 0.6);      /* behind a modal (the palette); decorative, carries no text */
   --orb-from: #2DD4BF;
   --orb-to: #8B5CF6;
+  --orb-think-a: var(--secondary-text); /* the small orbs' thinking colour (the notch) */
+  --orb-think-b: var(--secondary);
   /* Browser surfaces and the few roles added for the app window's polish pass. */
   --selection: rgba(45, 212, 191, 0.32); /* selected text is drawn in --text on it: 7.8 / 7.1 / 6.3 */
   --caret: #2DD4BF;
@@ -103,6 +105,79 @@
   --glow-b: rgba(124, 58, 237, 0.06);
   --float-shadow: 0 2px 10px rgba(15, 23, 42, 0.08), 0 18px 48px rgba(15, 23, 42, 0.12);
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 40px rgba(15, 23, 42, 0.08);
+}
+
+/* The accent the user picked (src/accent.js sets `data-accent` on the root; teal is the default above and takes no
+   attribute). Each block moves only the accent roles; the status colours (danger, success, warning) never move, and
+   where an accent sat close to one of them its shade moved instead: amber is orange in dark (warning is gold there)
+   and bronze in light (warning is orange there); rose leans pink, away from danger. Contrast for every pair below is
+   computed by tests/accent.test.mjs from this file: accent text on bg / surface / raised and on its own soft tint,
+   on-accent on the fill and on the strong fill, the focus ring on bg and surface, and the distance to each status. */
+:root[data-accent] {
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --bubble-user: color-mix(in srgb, var(--accent) 12%, transparent);
+  --selection: color-mix(in srgb, var(--accent) 30%, transparent);
+  --glow-a: color-mix(in srgb, var(--accent) 10%, transparent);
+  --glow-b: color-mix(in srgb, var(--orb-to) 9%, transparent);
+}
+:root[data-theme="light"][data-accent] {
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --bubble-user: color-mix(in srgb, var(--accent) 10%, transparent);
+  --selection: color-mix(in srgb, var(--accent) 20%, transparent);
+  --glow-a: color-mix(in srgb, var(--accent) 8%, transparent);
+  --glow-b: color-mix(in srgb, var(--orb-to) 6%, transparent);
+}
+/* A swatch paints its own accent (`data-accent-scope` on the element, src/app/Swatches.jsx); teal needs a scope of its
+   own because the page's accent may be another one. Same values as the theme blocks above. */
+[data-accent-scope="teal"] {
+  --accent: #2DD4BF; --accent-strong: #14B8A6; --accent-text: #2DD4BF; --focus-ring: #2DD4BF; --caret: #2DD4BF;
+  --orb-from: #2DD4BF; --orb-to: #8B5CF6;
+}
+:root[data-theme="light"] [data-accent-scope="teal"] {
+  --accent: #0D9488; --accent-strong: #0F766E; --accent-text: #0F766E; --focus-ring: #0D9488; --caret: #0F766E;
+  --orb-from: #14B8A6; --orb-to: #7C3AED;
+}
+:root[data-accent="violet"], [data-accent-scope="violet"] {
+  --accent: #A78BFA; --accent-strong: #9C7CF8; --accent-text: #A78BFA; --focus-ring: #A78BFA; --caret: #A78BFA;
+  --orb-from: #A78BFA; --orb-to: #6366F1;
+  --orb-think-a: #5EEAD4; --orb-think-b: #14B8A6;   /* thinking is violet; under a violet accent it takes teal */
+}
+:root[data-accent="blue"], [data-accent-scope="blue"] {
+  --accent: #60A5FA; --accent-strong: #3B82F6; --accent-text: #60A5FA; --focus-ring: #60A5FA; --caret: #60A5FA;
+  --orb-from: #60A5FA; --orb-to: #8B5CF6;
+}
+:root[data-accent="amber"], [data-accent-scope="amber"] {
+  --accent: #FB923C; --accent-strong: #F97316; --accent-text: #FB923C; --focus-ring: #FB923C; --caret: #FB923C;
+  --orb-from: #FB923C; --orb-to: #DB2777;
+}
+:root[data-accent="rose"], [data-accent-scope="rose"] {
+  --accent: #F07CC8; --accent-strong: #EC5FB8; --accent-text: #F07CC8; --focus-ring: #F07CC8; --caret: #F07CC8;
+  --orb-from: #F07CC8; --orb-to: #8B5CF6;
+}
+:root[data-accent="lime"], [data-accent-scope="lime"] {
+  --accent: #A3E635; --accent-strong: #84CC16; --accent-text: #A3E635; --focus-ring: #A3E635; --caret: #A3E635;
+  --orb-from: #A3E635; --orb-to: #0D9488;
+}
+:root[data-theme="light"][data-accent="violet"], :root[data-theme="light"] [data-accent-scope="violet"] {
+  --accent: #7C3AED; --accent-strong: #6D28D9; --accent-text: #6D28D9; --focus-ring: #7C3AED; --caret: #6D28D9;
+  --orb-from: #8B5CF6; --orb-to: #4C1D95;
+  --orb-think-a: #0F766E; --orb-think-b: #14B8A6;
+}
+:root[data-theme="light"][data-accent="blue"], :root[data-theme="light"] [data-accent-scope="blue"] {
+  --accent: #2563EB; --accent-strong: #1D4ED8; --accent-text: #1D4ED8; --focus-ring: #2563EB; --caret: #1D4ED8;
+  --orb-from: #3B82F6; --orb-to: #1E3A8A;
+}
+:root[data-theme="light"][data-accent="amber"], :root[data-theme="light"] [data-accent-scope="amber"] {
+  --accent: #7D5402; --accent-strong: #6A4602; --accent-text: #6A4602; --focus-ring: #7D5402; --caret: #6A4602;
+  --orb-from: #CA8A04; --orb-to: #5C3A06;
+}
+:root[data-theme="light"][data-accent="rose"], :root[data-theme="light"] [data-accent-scope="rose"] {
+  --accent: #B81A85; --accent-strong: #9D1772; --accent-text: #9D1772; --focus-ring: #B81A85; --caret: #9D1772;
+  --orb-from: #D0359C; --orb-to: #6B0F4B;
+}
+:root[data-theme="light"][data-accent="lime"], :root[data-theme="light"] [data-accent-scope="lime"] {
+  --accent: #4D7C0F; --accent-strong: #3F6212; --accent-text: #3F6212; --focus-ring: #4D7C0F; --caret: #3F6212;
+  --orb-from: #65A30D; --orb-to: #2F4A0B;
 }
 
 /* Motion and the small type scale the cards share. */

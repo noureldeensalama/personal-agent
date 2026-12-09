@@ -36,7 +36,7 @@ test('the document carries the core\'s keys and no section the core dropped', ()
 
 test('health.voice and health.settings.options are always there, with the core\'s value types', () => {
   assert.deepEqual(Object.keys(sample.health.voice), ['language', 'silence_s']);
-  assert.deepEqual(Object.keys(sample.health.settings.options), ['autonomy', 'mic_mode', 'voice', 'voice_speed', 'voice_expressiveness', 'voice_pause']);
+  assert.deepEqual(Object.keys(sample.health.settings.options), ['autonomy', 'mic_mode', 'voice', 'voice_speed', 'voice_expressiveness', 'voice_pause', 'accent']);
   const s = sample.health.settings;
   assert.equal(typeof s.agent_name, 'string');
   assert.ok(Array.isArray(s.quiet_hours) && s.quiet_hours.length === 2 && s.quiet_hours.every(Number.isInteger));

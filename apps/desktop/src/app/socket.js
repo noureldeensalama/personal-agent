@@ -14,6 +14,7 @@ import { chatReply, startChatFeed } from './chatLogic.js';
 import { noteRecall } from './recall.js';
 import { notePlan } from './turnPlan.js';
 import { assistantName, nameFromFrame, setAssistantName } from './assistant.js';
+import { accentFrame } from '../accent.js';
 
 export const DO_TIMEOUT_MS = 10000;
 // Off screen longer than this (a lid closed, a night), the document is read
@@ -55,6 +56,8 @@ export function createAppSocket(transport, store = appStore, opts = {}) {
     // The assistant's name rides the document (health.settings.agent_name): a rename shows everywhere at once.
     const name = nameFromFrame(frame);
     if (name !== undefined) setAssistantName(name);
+    // So does the accent colour (health.settings.accent): Settings and the wizard change it for every window.
+    accentFrame(frame);
     if (role === 'app_state') {
       if (frame.data && typeof frame.data === 'object') {
         set({ data: frame.data, link: 'ready', error: '', linkUp: true });
