@@ -118,6 +118,7 @@ export function fixtureState(now) {
       ],
       settings: fixtureSettings(),
       voice: { language: 'en', silence_s: 1.2 },
+      model: { provider: 'openrouter', model: 'anthropic/claude-sonnet-4.5' },
       failures: {
         window_s: 86400,
         healed: 2,

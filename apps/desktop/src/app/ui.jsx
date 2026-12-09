@@ -114,20 +114,24 @@ export function Skeleton({ rows = 6 }) {
 }
 
 // The frame every view sits in: its title row, then the body, or the reason
-// there is no body yet (still loading, or the core cannot be reached).
-export function View({ title, sub, actions, children, wide = false }) {
+// there is no body yet (still loading, or the core cannot be reached). `head`
+// replaces the title row's contents for a view that says more there (Today's
+// greeting); `className` marks the frame for that view's own styles.
+export function View({ title, sub, actions, children, wide = false, head = null, className = '' }) {
   const { link, has } = useLink();
   const name = useAssistantName();
   const scroller = useRef(null);
   let body = children;
   if (!has) body = <LinkState title={title} />;
   return (
-    <div className="view">
+    <div className={`view ${className}`}>
       <header className="view-head">
-        <div className="view-titles">
-          <h1 className="view-title">{title}</h1>
-          {sub && <p className="view-sub">{sub}</p>}
-        </div>
+        {head || (
+          <div className="view-titles">
+            <h1 className="view-title">{title}</h1>
+            {sub && <p className="view-sub">{sub}</p>}
+          </div>
+        )}
         {actions && <div className="view-actions">{actions}</div>}
       </header>
       {has && link === 'offline' && (

@@ -4,11 +4,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { appStore, useAppState, useStore } from './store.js';
 import { useAct, useAssistantName, useNow, ScrollContext } from './hooks.js';
-import { Btn, Note, Chip, Rows } from './ui.jsx';
+import { Btn, Note, Rows } from './ui.jsx';
 import { clock, hhmm, span, when } from './format.js';
 import { liveLabel, needsRows, summariseAway } from './logic.js';
+import { isCoreCheck } from './health.js';
 import { ask, askStore, askView, composeStore, findTurn } from './ask.js';
-import { StopIcon, ArrowIcon, ChevronIcon } from './appIcons.jsx';
+import { StopIcon, ArrowIcon, ChevronIcon, ShieldIcon, AskIcon } from './appIcons.jsx';
 import { planLine, usePlan } from './turnPlan.js';
 
 // Running things shown before "N more": a long list must not push an approval
@@ -41,22 +42,33 @@ function LiveRow({ item, now }) {
   );
 }
 
+// An approval is the most important thing in the window: what the agent wants to do, in its own words and in
+// full, how risky the core thinks it is, how long it waits, and two large buttons. Nothing runs until one is
+// pressed. The core sends no separate "to whom": the title (the action as the agent described it) carries it.
 function Approval({ item, now, first }) {
   const act = useAct();
+  const name = useAssistantName();
+  const timed = Number(item.expires) > 0;
   const left = item.expires - now;
-  const expired = left <= 0;
+  const expired = timed && left <= 0;
+  const high = item.risk === 'high';
+  const titleId = `need-${item.id}`;
   return (
-    <li className="need">
+    <li className={`need need-approval${high ? ' need-high' : ''}`} aria-labelledby={titleId}>
       <div className="need-top">
-        <Chip tone={item.risk === 'high' ? 'bad' : 'warn'}>{item.risk === 'high' ? 'High risk' : 'Approval'}</Chip>
-        <span className={`need-clock num${left < 60 ? ' need-clock-low' : ''}`} aria-label={expired ? 'Expired' : `Expires in ${clock(left)}`}>
-          {expired ? 'expired' : clock(left)}
-        </span>
+        <span className={`need-kind${high ? ' need-kind-high' : ''}`}><ShieldIcon />{high ? 'High risk' : 'Approval'}</span>
+        {timed && (
+          <span className={`need-clock num${left < 60 ? ' need-clock-low' : ''}`} aria-label={expired ? 'Expired' : `Expires in ${clock(left)}`}>
+            {expired ? 'expired' : `${clock(left)} left`}
+          </span>
+        )}
       </div>
-      <div className="need-title" title={item.title}>{item.title}</div>
-      <div className="need-actions">
-        <Btn small kind={first ? 'primary' : 'plain'} disabled={act.busy || expired} onClick={() => act.run('approve', { target: item.id, scope: 'once' })}>Allow once</Btn>
-        <Btn small disabled={act.busy || expired} onClick={() => act.run('deny', { target: item.id, scope: 'once' })}>Deny</Btn>
+      <p className="need-lead">{name} wants to</p>
+      <p className="need-title" id={titleId}>{item.title}</p>
+      <p className="need-gate">{expired ? 'This request ran out of time.' : 'Nothing happens until you choose.'}</p>
+      <div className="need-actions need-actions-two">
+        <Btn kind={first ? 'primary' : 'plain'} disabled={act.busy || expired} onClick={() => act.run('approve', { target: item.id, scope: 'once' })} aria-describedby={titleId}>Allow once</Btn>
+        <Btn disabled={act.busy || expired} onClick={() => act.run('deny', { target: item.id, scope: 'once' })} aria-describedby={titleId}>Deny</Btn>
         <Note note={act.note} />
       </div>
     </li>
@@ -69,18 +81,19 @@ function Question({ item }) {
   const [text, setText] = useState('');
   const options = Array.isArray(item.options) ? item.options : [];
   const answer = words => act.run('answer', { target: item.id, answer: words });
+  const titleId = `need-${item.id}`;
   return (
-    <li className="need">
-      <div className="need-top"><Chip>Question</Chip></div>
-      <div className="need-title">{item.title}</div>
+    <li className="need need-question" aria-labelledby={titleId}>
+      <div className="need-top"><span className="need-kind"><AskIcon />Question</span></div>
+      <p className="need-title" id={titleId}>{item.title}</p>
       <div className="need-actions">
         {options.map(option => (
-          <Btn key={option} small disabled={act.busy} onClick={() => answer(option)}>{option}</Btn>
+          <Btn key={option} disabled={act.busy} onClick={() => answer(option)}>{option}</Btn>
         ))}
         {options.length === 0 && (
           <form className="need-answer" onSubmit={e => { e.preventDefault(); if (text.trim()) answer(text.trim()); }}>
             <input className="field field-grow" value={text} onChange={e => setText(e.target.value)} placeholder="Your answer" aria-label={`Answer: ${item.title}`} autoComplete="off" />
-            <Btn small type="submit" disabled={act.busy || !text.trim()}>Answer</Btn>
+            <Btn type="submit" disabled={act.busy || !text.trim()}>Answer</Btn>
           </form>
         )}
         <Note note={act.note} />
@@ -137,7 +150,7 @@ function Away({ items, lastSeen, now }) {
         {lastSeen > 0 && <span className="strip-aside num">since {hhmm(lastSeen)}</span>}
       </header>
       {sum.total === 0 ? (
-        <p className="strip-empty">Nothing happened since you last looked.</p>
+        <p className="strip-empty">Nothing happened since you last looked. Finished tasks, alarms and reports collect here while you are away.</p>
       ) : (
         <>
           {shown === 0 && <p className="strip-empty">Only {name}’s own notes since you last looked.</p>}
@@ -233,10 +246,16 @@ function Composer({ live }) {
 export default function Strip() {
   const strip = useAppState(d => d.strip);
   const lastSeen = useAppState(d => d.last_seen || 0);
+  // A core row that is down (core, brain) means nothing can run: "Idle" would say all is well.
+  const down = useAppState(d => {
+    const check = (d.health?.checks || []).find(c => c && c.ok === false && isCoreCheck(c));
+    return check ? String(check.detail || 'The model is not answering.') : '';
+  });
   const name = useAssistantName();
   const live = strip?.live || [];
   const away = strip?.away || [];
   const needs = useMemo(() => needsRows(strip?.needs_you), [strip?.needs_you]);
+  const firstApproval = needs.find(n => n.kind === 'approval');
   const timed = live.length > 0 || needs.some(n => n.kind === 'approval');
   const now = useNow(timed ? 1 : 60);
   const [allLive, setAllLive] = useState(false);
@@ -254,6 +273,8 @@ export default function Strip() {
             </header>
             {!strip ? (
               <p className="strip-empty">Waiting for {name}…</p>
+            ) : live.length === 0 && down ? (
+              <p className="strip-idle"><span className="idle-word idle-down">Not answering</span><span className="idle-why">{down}</span></p>
             ) : live.length === 0 ? (
               <p className="strip-idle"><span className="idle-word">Idle</span></p>
             ) : (
@@ -274,13 +295,13 @@ export default function Strip() {
               {needs.length > 0 && <span className="strip-aside strip-aside-accent num">{needs.length}</span>}
             </header>
             {needs.length === 0 ? (
-              <p className="strip-empty">Nothing is waiting on you.</p>
+              <p className="strip-empty">Nothing is waiting on you. When {name} needs a yes before it acts, or has a question, it waits here.</p>
             ) : (
               <ul className="need-list">
-                {/* The accent goes to one thing: the first item that is waiting. */}
-                {needs.map((item, i) => {
+                {/* The accent goes to one thing: the first approval that is waiting, wherever a question sorts. */}
+                {needs.map(item => {
                   const Row = NEED[item.kind];
-                  return Row ? <Row key={item.id} item={item} now={now} first={i === 0} /> : null;
+                  return Row ? <Row key={item.id} item={item} now={now} first={item === firstApproval} /> : null;
                 })}
               </ul>
             )}

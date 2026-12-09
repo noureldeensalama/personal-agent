@@ -107,3 +107,19 @@ export const CheckIcon = ({ size = 14 }) => (
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );
+
+// An approval: the gate between what the agent wants to do and it happening.
+export const ShieldIcon = ({ size = 14 }) => (
+  <svg {...base(size)}>
+    <path d="M12 3l7 3v5.5c0 4.3-2.9 8.1-7 9.5-4.1-1.4-7-5.2-7-9.5V6z" />
+    <path d="M9 12l2 2 4-4" />
+  </svg>
+);
+
+// A question the agent is waiting on.
+export const AskIcon = ({ size = 14 }) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7M12 17.2v.01" />
+  </svg>
+);

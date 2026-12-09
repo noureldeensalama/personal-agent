@@ -146,8 +146,6 @@ export function dayTimeline({ events: allEvents = [], reminders: allReminders = 
       end: e.end,
       left: pct(hourOf(e.start)),
       width: Math.max(0.8, pct(hourOf(e.end)) - pct(hourOf(e.start))),
-      // Under about half an hour of a normal day there is no room for a name.
-      named: pct(hourOf(e.end)) - pct(hourOf(e.start)) >= 4,
       past: e.end <= now,
       live: e === live,
       next: e === next,
@@ -158,6 +156,35 @@ export function dayTimeline({ events: allEvents = [], reminders: allReminders = 
     // The open stretch the user is in: until the next event, or the rest of the day.
     free: live ? 0 : next ? next.start - now : 0,
   };
+}
+
+// The names over the day's blocks. An hour of the day line is a few dozen pixels, too narrow for a name inside
+// its block, so names sit in up to `lanes` rows above the line, each starting at its block (a calm day uses one
+// row; the rows above are only drawn when a crowded stretch needs them). A name is drawn whole
+// or not at all (the block's tooltip and the list under the line still carry it): a clipped "D…" helps nobody.
+// Only a name longer than `max` px is cut, and then most of it still reads.
+// The live or next event is placed first, so the one that matters always gets its name.
+//   blocks  dayTimeline().blocks;  width  the line's width in px;  measure  title -> its width in px
+// A name that would run past the end of the line hangs from its block's end instead of its start.
+//   -> [{ id, title, x, lane, w, end }] in px; `end` when the name hangs from the block's end
+export function laneLabels(blocks, width, measure, { lanes = 3, gap = 10, max = 200 } = {}) {
+  if (!(width > 0) || !Array.isArray(blocks) || !blocks.length) return [];
+  const first = blocks.find(b => b.live) || blocks.find(b => b.next);
+  const order = first ? [first, ...blocks.filter(b => b !== first)] : [...blocks];
+  const taken = Array.from({ length: lanes }, () => []);
+  const out = [];
+  for (const b of order) {
+    const w = Math.ceil(Math.min(max, Number(measure(b.title)) || 0));
+    if (!w || w > width) continue;
+    const start = (b.left / 100) * width;
+    const end = start + w > width;
+    const x = end ? Math.max(0, Math.min(width, ((b.left + (b.width || 0)) / 100) * width) - w) : start;
+    const lane = taken.findIndex(spans => spans.every(([a, z]) => x + w + gap <= a || x >= z + gap));
+    if (lane < 0) continue;
+    taken[lane].push([x, x + w]);
+    out.push({ id: b.id, title: b.title, x, lane, w, end });
+  }
+  return out.sort((a, b) => a.x - b.x);
 }
 
 // How often a countdown to `target` has to re-render: each second inside the

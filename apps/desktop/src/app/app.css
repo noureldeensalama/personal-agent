@@ -6,11 +6,14 @@
 
    Rules of the system, so a new view does not have to guess:
    - one accent, spent on the one primary thing on a screen;
-   - hairlines separate, nothing is a card inside a card;
-   - one raised level (the palette and toasts), nothing else has a shadow;
+   - hairlines separate, nothing is a card inside a card; the few things that
+     sit on a surface of their own (Today's next step, a waiting approval) are
+     flat fills with a hairline, never a coloured side bar;
+   - one raised level with a shadow (the palette, toasts, tooltips);
    - five type sizes, never under 12px; numbers and times are tabular;
    - spacing on an 8px grid (4px only inside a control);
-   - nothing moves at rest. */
+   - nothing moves at rest but the agent's own orb, which breathes slowly
+     (and holds still under reduced motion). */
 
 :root {
   --app-bg: var(--bg-0);
@@ -289,16 +292,14 @@
 .table tbody tr:last-child th, .table tbody tr:last-child td { border-bottom: 0; }
 
 /* Today */
-.next { position: relative; padding: var(--s-1) 0 var(--s-1) var(--s-3); margin: var(--s-1) 0 var(--s-1); max-width: 760px; }
-.next::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; border-radius: 2px; background: var(--accent); }
-.next-eyebrow { font-size: var(--t-1); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); }
+/* The agent's pick for now: a flat surface, the line as its heading, who picked it underneath. */
+.next { margin: var(--s-1) 0; max-width: 760px; padding: 20px var(--s-3) var(--s-2); border: 1px solid var(--hairline); border-radius: 14px; background: var(--bg-1); }
 .next-line {
   font-family: var(--font-display);
   font-size: var(--t-5);
   font-weight: 600;
   letter-spacing: -0.022em;
   line-height: 1.18;
-  margin-top: 4px;
   text-wrap: balance;
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -306,8 +307,14 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
-.next-why { margin-top: var(--s-1); font-size: var(--t-3); color: var(--text-dim); max-width: 62ch; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.next-why { margin-top: var(--s-1); font-size: var(--t-3); color: var(--text-dim); max-width: 62ch; text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.next-by { margin-top: var(--s-2); display: flex; align-items: center; gap: var(--s-1); font-size: var(--t-1); color: var(--text-faint); }
+/* Nothing pressing: the same surface, one line and a way to ask. */
+.next-none { display: flex; align-items: center; gap: var(--s-2); padding: 12px 12px 12px 20px; }
+.next-quiet { flex: 1; min-width: 0; color: var(--text-dim); font-size: var(--t-2); }
+.next-none .btn { flex: none; }
+/* The orb in miniature, for a line that speaks for the agent. */
+.orb-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 32%, var(--orb-from), var(--orb-to)); }
 
 .ev { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
 .ev-time { flex: 0 0 56px; display: flex; flex-direction: column; font-size: var(--t-1); line-height: 20px; color: var(--text); }
@@ -409,6 +416,8 @@
 .strip-empty { font-size: var(--t-2); color: var(--text-faint); padding: 2px 0 var(--s-1); }
 .strip-idle { display: flex; flex-direction: column; gap: 2px; padding-bottom: var(--s-1); }
 .idle-word { font-family: var(--font-display); font-size: var(--t-4); font-weight: 600; letter-spacing: -0.015em; color: var(--text-dim); }
+.idle-down { color: var(--danger-text); }
+.idle-why { font-size: var(--t-2); color: var(--text-dim); overflow-wrap: anywhere; }
 
 .live { display: flex; gap: 10px; align-items: flex-start; padding: var(--s-1) 0; border-top: 1px solid var(--hairline); }
 .live-dot { flex: none; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--accent); }
@@ -420,13 +429,28 @@
 .live-more { display: block; width: 100%; padding: 6px 0; border: 0; border-top: 1px solid var(--hairline); background: transparent; color: var(--text-dim); font: inherit; font-size: var(--t-1); text-align: left; cursor: pointer; }
 .live-more:hover { color: var(--text); }
 
-.need { padding: 10px 0 12px; border-top: 1px solid var(--hairline); }
+/* Needs you: each waiting thing on a surface of its own. An approval says what the agent wants to do in full,
+   how risky the core thinks it is and how long it waits; its two buttons are full size and share the row. */
+.need-list { display: flex; flex-direction: column; gap: var(--s-1); }
+.need { padding: 12px; border: 1px solid var(--hairline-strong); border-radius: var(--r-2); background: var(--bg-raised); }
+.need-high { background: var(--risk-surface); border-color: var(--danger); }
 .need-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-1); }
+.need-kind { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-1); font-weight: 600; color: var(--text); }
+.need-kind svg { color: var(--accent-text); }
+.need-kind-high, .need-kind-high svg { color: var(--danger-text); }
+.need-question .need-kind svg { color: var(--text-dim); }
 .need-clock { font-size: var(--t-1); color: var(--text-dim); }
-.need-clock-low { color: var(--red); }
-.need-title { margin-top: 6px; font-weight: 500; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.need-actions { margin-top: var(--s-1); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.need-actions .note { flex-basis: 100%; }
+.need-clock-low { color: var(--red); font-weight: 600; }
+.need-lead { margin-top: 10px; font-size: var(--t-1); color: var(--text-dim); }
+.need-title { margin-top: 2px; font-size: var(--t-3); font-weight: 600; line-height: 1.35; color: var(--text); overflow-wrap: anywhere; text-wrap: pretty; }
+.need-question .need-title { margin-top: var(--s-1); font-size: var(--t-2); font-weight: 500; }
+.need-gate { margin-top: 6px; font-size: var(--t-1); color: var(--text-dim); }
+.need-actions { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); }
+.need-actions-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.need-actions-two .btn { width: 100%; }
+.need-actions .note { flex-basis: 100%; grid-column: 1 / -1; }
+.need .btn:not(.btn-primary) { background: var(--bg-1); border-color: var(--control-border); }
+.need .btn:not(.btn-primary):hover:not(:disabled) { background: var(--app-press); }
 
 .away-hour { padding: var(--s-1) 0 2px; font-size: var(--t-1); color: var(--text-faint); border-top: 1px solid var(--hairline); }
 .away-row { width: calc(100% + 8px); margin-left: -4px; display: flex; gap: 10px; padding: 6px 4px; border: 0; border-radius: var(--r-1); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -563,45 +587,68 @@
 .alert-text { flex: 1; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
 .alert-text b { font-weight: 600; color: var(--red); }
 
-/* Next, when nothing is pressing: one quiet line with a way to ask. */
-.hint-next { display: flex; align-items: center; gap: 12px; padding: var(--s-1) 0; min-height: 40px; }
-.hint-eyebrow { flex: none; font-size: var(--t-1); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
-.hint-body { flex: 1; min-width: 0; }
-.hint-line { font-size: var(--t-3); line-height: 1.35; color: var(--text); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-
-.hint-next .btn { flex: none; }
-
-/* The day on one line. */
+/* The day on one line. Names sit in lanes above the line (logic.js laneLabels); each block and reminder
+   says its time and name in a tooltip; the time of now sits in the axis, where the hours are. */
 .tl-wrap { padding: var(--s-2) 0 4px; }
-.tl { position: relative; padding-top: 20px; }
-.tl-track { position: relative; height: 32px; border-radius: var(--r-1); background: var(--app-hover); box-shadow: inset 0 0 0 1px var(--hairline); }
-.tl-hour { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--hairline); }
-.tl-block {
+.tl { --tl-lane: 20px; position: relative; padding-top: calc(var(--tl-lanes, 0) * var(--tl-lane) + 8px); }
+.tl-names { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--tl-lanes, 0) * var(--tl-lane)); }
+.tl-name {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
-  display: flex;
-  align-items: center;
-  padding: 0 8px;
-  border-radius: 4px;
-  background: var(--app-raise);
-  box-shadow: inset 0 0 0 1px var(--hairline-strong);
-  color: var(--text);
+  height: var(--tl-lane);
+  padding: 2px 0 0 6px;
+  border-left: 1px solid var(--hairline-strong);
   font-size: var(--t-1);
   font-weight: 500;
+  line-height: 16px;
+  color: var(--text-dim);
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
-.tl-block-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tl-past { color: var(--text-faint); background: transparent; }
-.tl-next, .tl-live { box-shadow: inset 0 0 0 1px var(--text-dim); font-weight: 600; }
+.tl-name-end { padding: 2px 6px 0 0; border-left: 0; border-right: 1px solid var(--hairline-strong); text-align: right; }
+.tl-name-past { color: var(--text-faint); font-weight: 400; }
+.tl-name-next, .tl-name-live { color: var(--text); font-weight: 600; border-color: var(--text-dim); }
+.tl-track { position: relative; height: 32px; border-radius: var(--r-1); background: var(--app-hover); box-shadow: inset 0 0 0 1px var(--hairline); }
+.tl-hour { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--hairline); }
+.tl-block { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; background: var(--app-raise); box-shadow: inset 0 0 0 1px var(--hairline-strong); transition: box-shadow var(--quick); }
+.tl-block:hover { box-shadow: inset 0 0 0 1px var(--text-dim); }
+.tl-past { background: transparent; }
+.tl-next, .tl-live { box-shadow: inset 0 0 0 1px var(--text-dim); }
+.tl-live { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .tl-tick { position: absolute; top: -3px; width: 7px; height: 7px; margin-left: -3px; border-radius: 50%; background: var(--text-dim); box-shadow: 0 0 0 2px var(--app-bg); }
+.tl-tick::before { content: ''; position: absolute; inset: -6px; }
 .tl-tick-due { background: var(--amber); }
 .tl-tick-done { background: var(--text-faint); }
+.tl-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  padding: 4px var(--s-1);
+  border-radius: var(--r-1);
+  background: var(--app-raise);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--app-raise-shadow);
+  color: var(--text);
+  font-size: var(--t-1);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 4;
+}
+.tl-tip b { font-weight: 600; margin-right: 4px; }
+.tl-tip-start .tl-tip { left: 0; transform: none; }
+.tl-tip-end .tl-tip { left: auto; right: 0; transform: none; }
+.tl-block:hover .tl-tip, .tl-tick:hover .tl-tip { display: block; }
 .tl-now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); }
-.tl-now b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 2px; font-size: var(--t-1); font-weight: 600; font-style: normal; color: var(--text); white-space: nowrap; }
-.tl-now-end b { left: auto; right: 0; transform: none; }
 .tl-axis { position: relative; height: 20px; margin-top: 4px; font-size: var(--t-1); color: var(--text-faint); }
-.tl-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.tl-axis span, .tl-axis-now { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.tl-axis-now { font-weight: 600; color: var(--text); }
+.tl-axis-start { transform: none; }
+.tl-axis-end { transform: translateX(-100%); }
 .tl-sum { margin-top: 4px; color: var(--text-dim); }
 .tl-sum b { color: var(--text); font-weight: 600; }
 
@@ -670,11 +717,11 @@
 .ctl-hint { grid-column: 1 / -1; grid-row: 2; max-width: 56ch; }
 .ctl-fixed .ctl-input { flex-wrap: nowrap; }
 .ctl-value { color: var(--text); font-weight: 500; text-align: right; }
-/* Settings, Voice: each installed voice, heard before it is chosen; the one in use carries the accent bar. */
+/* Settings, Voice: each installed voice, heard before it is chosen; the one in use sits on a soft fill. */
 .voices { display: flex; flex-direction: column; border-bottom: 1px solid var(--hairline); }
 .voice { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
 .voice:last-child { border-bottom: 0; }
-.voice-on { box-shadow: inset 2px 0 0 var(--accent); padding-left: 12px; }
+.voice-on { margin: 0 -12px; padding-left: 12px; padding-right: 12px; border-radius: var(--r-1); border-bottom-color: transparent; background: var(--fill); }
 .voice-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .voice-name { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-1); color: var(--text); font-weight: 500; }
 .voice-sub { font-size: var(--t-1); color: var(--text-faint); overflow-wrap: anywhere; }
@@ -722,3 +769,94 @@
 
 /* Today's three: a thing ticked off says so in words, not only with a strike. */
 .line-mark { flex: none; font-size: var(--t-1); color: var(--success); line-height: 20px; }
+
+/* Settings, Model: the provider and the model id, cut with a tooltip when an id is very long. */
+.ctl-model { display: inline-block; max-width: 300px; vertical-align: bottom; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl-missing { color: var(--text-dim); font-weight: 500; }
+
+/* An empty block's one action never runs out of its column. */
+.empty .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Today's greeting: the agent's presence at the top of the day --------
+   A small orb (gradients, no canvas) beside a greeting for the hour and one
+   line on what the agent is doing. The one authored moment: the orb settles
+   in as Today opens, a faint teal and violet light comes up behind it, then
+   it breathes, about once every seven seconds. Its colour follows the same
+   state the stage's orb shows. */
+.view-today { position: relative; overflow: hidden; }
+.view-today::before {
+  content: '';
+  position: absolute;
+  top: -140px;
+  left: -60px;
+  width: 620px;
+  height: 340px;
+  background:
+    radial-gradient(closest-side at 32% 58%, var(--glow-a), transparent),
+    radial-gradient(closest-side at 64% 44%, var(--glow-b), transparent);
+  pointer-events: none;
+  animation: hello-glow 1200ms var(--ease-out) both;
+}
+.view-today > * { position: relative; }
+.view-today .view-head { align-items: center; padding-bottom: var(--s-3); }
+.hello { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.hello-orb { --a: var(--orb-from); --b: var(--orb-to); --breath: 7s; position: relative; flex: none; width: 40px; height: 40px; }
+.hello-orb::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--a) 28%, transparent) 0%, color-mix(in srgb, var(--b) 14%, transparent) 46%, transparent 70%);
+  opacity: 0.7;
+  animation: hello-in 900ms var(--ease-out) both, hello-halo var(--breath) cubic-bezier(0.45, 0, 0.55, 1) 900ms infinite;
+}
+.hello-orb i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 36% 26% at 36% 30%, color-mix(in oklab, white 50%, transparent) 0%, transparent 100%),
+    radial-gradient(circle at 36% 32%, color-mix(in oklab, var(--a) 70%, white) 0%, var(--a) 30%, color-mix(in oklab, var(--a), var(--b)) 66%, var(--b) 100%);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--b) 70%, transparent);
+  animation: hello-in 700ms var(--ease-out) both, hello-breathe var(--breath) cubic-bezier(0.45, 0, 0.55, 1) 700ms infinite;
+}
+.hello[data-state='thinking'] .hello-orb { --a: color-mix(in oklab, var(--orb-from) 45%, var(--orb-to)); --breath: 2.4s; }
+.hello[data-state='working'] .hello-orb { --a: color-mix(in oklab, var(--orb-from) 65%, var(--orb-to)); --breath: 3s; }
+.hello[data-state='listening'] .hello-orb { --a: color-mix(in oklab, var(--orb-from) 80%, white); --breath: 1.6s; }
+.hello[data-state='speaking'] .hello-orb { --a: color-mix(in oklab, var(--orb-from) 40%, white); --breath: 2s; }
+.hello[data-state='needs-you'] .hello-orb i { outline: 2px solid var(--warning); outline-offset: 3px; }
+.hello[data-state='error'] .hello-orb { --a: var(--danger-text); --b: color-mix(in oklab, var(--danger) 60%, var(--bg-0)); }
+.hello[data-state='error'] .hello-orb::before, .hello[data-state='asleep'] .hello-orb::before { display: none; }
+.hello[data-state='error'] .hello-orb i, .hello[data-state='asleep'] .hello-orb i { animation: hello-in 700ms var(--ease-out) both; opacity: 0.75; }
+.hello[data-state='asleep'] .hello-orb { --a: var(--text-faint); --b: var(--hairline-strong); }
+.hello-words { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hello-line { display: flex; align-items: baseline; gap: var(--s-1) 12px; flex-wrap: wrap; }
+.hello-date { font-size: var(--t-1); color: var(--text-faint); }
+.hello-status { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--s-1); font-size: var(--t-2); color: var(--text-dim); min-width: 0; }
+.hello-status > span { overflow-wrap: anywhere; }
+.hello-bad { color: var(--danger-text); }
+.hello-needs {
+  padding: 0 2px;
+  margin: 0 -2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.hello-sep { color: var(--text-faint); }
+.hello-needs:hover { text-decoration-thickness: 2px; }
+@keyframes hello-in { from { opacity: 0; transform: scale(0.6); } }
+@keyframes hello-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+@keyframes hello-halo { 0%, 100% { opacity: 0.7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes hello-glow { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .view-today::before, .hello-orb::before, .hello-orb i { animation: none !important; }
+}
+/* These blocks set their own spacing; the browser's paragraph and heading margins do not apply. */
+:where(.hello, .next, .need) :where(h1, h2, p) { margin: 0; }

@@ -11,6 +11,8 @@
 .chat { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 /* overflow-anchor: none: the view holds its own rows (WKWebView has no scroll anchoring; Chrome's would fight it). */
 .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; outline: none; overscroll-behavior: contain; overflow-anchor: none; }
+/* A line scrolled half under the top edge fades out instead of leaving the bottoms of its letters behind. */
+.chat-scroll { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px); mask-image: linear-gradient(to bottom, transparent 0, #000 16px); }
 .chat-col { width: 100%; max-width: 760px; margin: 0 auto; padding: var(--s-1) var(--s-4) var(--s-3); }
 .stage-view .chat-col { padding: var(--s-1) var(--s-3) var(--s-2); }
 

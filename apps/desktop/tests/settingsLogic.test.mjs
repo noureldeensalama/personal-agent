@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { afternoonIndex, parseClock, parseQuiet, quietText } from '../src/app/settingsLogic.js';
+import { afternoonIndex, modelLine, parseClock, parseQuiet, quietText } from '../src/app/settingsLogic.js';
 
 test('quiet hours are two whole hours, typed any common way', () => {
   assert.deepEqual(parseQuiet('23 to 7'), [23, 7]);
@@ -25,4 +25,12 @@ test('the afternoon digest is the one between 11:00 and 19:00, else the middle o
   assert.equal(afternoonIndex(['07:00', '09:00', '22:00']), 1);
   assert.equal(afternoonIndex(['08:00', '23:30']), -1);
   assert.equal(afternoonIndex(undefined), -1);
+});
+
+test('the Model row says the provider and the model id, or that setup has not picked one', () => {
+  assert.equal(modelLine({ provider: 'openrouter', model: 'vendor/model-1' }), 'OpenRouter · vendor/model-1');
+  assert.equal(modelLine({ provider: 'ollama', model: 'llama3' }), 'Ollama · llama3');
+  assert.equal(modelLine({ provider: 'someone-new', model: 'm' }), 'someone-new · m');
+  assert.equal(modelLine({ provider: '', model: 'm' }), 'm');
+  for (const none of [undefined, null, {}, { provider: 'openrouter', model: '' }, { provider: '', model: '  ' }, 'x']) assert.equal(modelLine(none), null);
 });

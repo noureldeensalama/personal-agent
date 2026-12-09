@@ -40,6 +40,14 @@
   --scrim: rgba(3, 6, 16, 0.6);      /* behind a modal (the palette); decorative, carries no text */
   --orb-from: #2DD4BF;
   --orb-to: #8B5CF6;
+  /* Browser surfaces and the few roles added for the app window's polish pass. */
+  --selection: rgba(45, 212, 191, 0.32); /* selected text is drawn in --text on it: 7.8 / 7.1 / 6.3 */
+  --caret: #2DD4BF;
+  --scrollbar: #6B78A0;              /* classic-bar thumb (Windows): 4.0 on surface, 3.5 on raised */
+  --risk-surface: color-mix(in srgb, #F43F5E 7%, #121A2E); /* high-risk approval: text 13.8, dim 5.6, danger-text 6.1;
+                                                               its 1px --danger edge is 4.7 on the surface */
+  --glow-a: rgba(45, 212, 191, 0.10); /* the light behind Today's greeting: decorative, carries no text */
+  --glow-b: rgba(139, 92, 246, 0.09);
   --float-shadow: 0 2px 10px rgba(3, 6, 16, 0.4), 0 18px 48px rgba(3, 6, 16, 0.5);
   --shadow: 0 1px 2px rgba(3, 6, 16, 0.5), 0 12px 40px rgba(3, 6, 16, 0.45);
   --radius: 14px;
@@ -87,6 +95,12 @@
   --scrim: rgba(15, 23, 42, 0.32);
   --orb-from: #14B8A6;
   --orb-to: #7C3AED;
+  --selection: rgba(13, 148, 136, 0.22); /* --text on it: 13.1 / 13.7 / 12.4 */
+  --caret: #0F766E;
+  --scrollbar: #768198;              /* 3.9 on surface */
+  --risk-surface: color-mix(in srgb, #BE123C 7%, #FFFFFF); /* text 15.8, dim 5.3, danger-text 5.6; edge 6.3 */
+  --glow-a: rgba(13, 148, 136, 0.08);
+  --glow-b: rgba(124, 58, 237, 0.06);
   --float-shadow: 0 2px 10px rgba(15, 23, 42, 0.08), 0 18px 48px rgba(15, 23, 42, 0.12);
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 40px rgba(15, 23, 42, 0.08);
 }
@@ -127,7 +141,16 @@ body {
 }
 
 button { font-family: inherit; touch-action: manipulation; }
-button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+
+/* The parts of the page the browser draws, in the palette's colours. */
+::selection { background: var(--selection); color: var(--text); }
+input, textarea, [contenteditable] { caret-color: var(--caret); }
+/* Scrollbars: the macOS webview keeps its native overlay bars, which already follow `color-scheme` and take no
+   room; styling ::-webkit-scrollbar there would swap them for permanent classic bars with a gutter in every pane.
+   Engines that draw classic bars and read the standard property (WebView2 on Windows, Firefox) take the palette. */
+* { scrollbar-color: var(--scrollbar) transparent; }
+:where(a) { color: var(--accent-text); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

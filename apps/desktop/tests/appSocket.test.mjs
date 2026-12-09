@@ -212,7 +212,7 @@ test('the fixture carries every top-level key of the core\'s document, also when
     assert.deepEqual(Object.keys(state).sort(), keys);
     assert.deepEqual(Object.keys(state.strip).sort(), ['away', 'live', 'needs_you']);
     assert.deepEqual(Object.keys(state.today).sort(), ['date', 'events', 'next', 'reminders', 'today3']);
-    assert.deepEqual(Object.keys(state.health).sort(), ['checks', 'failures', 'notes', 'settings', 'voice']);
+    assert.deepEqual(Object.keys(state.health).sort(), ['checks', 'failures', 'model', 'notes', 'settings', 'voice'], 'the core sends health.model (core/app_state.py _health)');
   }
   assert.ok(longState(NOW).strip.away.length > 100);
   assert.deepEqual(emptyState(NOW).strip, { live: [], needs_you: [], away: [] });

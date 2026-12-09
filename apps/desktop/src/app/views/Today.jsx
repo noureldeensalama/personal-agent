@@ -1,13 +1,16 @@
 // Today: your day at a glance. What is next, the day on one line, the three
 // things for today, then what is scheduled and the reminders.
-import React, { useMemo } from 'react';
-import { useAppState } from '../store.js';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { appStore, useAppState, useStore } from '../store.js';
 import { useAct, useAssistantName, useNow } from '../hooks.js';
 import { AskBtn, Btn, Empty, Note, Rows, Section, View } from '../ui.jsx';
 import { ago, dayLabel, duration, hhmm, span, until } from '../format.js';
-import { countdownStep, dayTimeline, downChecks, mergeChecks, nextPick, today3Rows } from '../logic.js';
+import { countdownStep, dayTimeline, downChecks, laneLabels, mergeChecks, nextPick, today3Rows } from '../logic.js';
 import { prefill } from '../ask.js';
 import { go } from '../nav.js';
+import { assistantPossessive } from '../assistant.js';
+import { greeting, presenceOf } from '../presence.js';
+import { voiceStore } from '../stage/voice.js';
 
 // What Today reads from the document. Each returns the same value (by identity
 // or shallow-equal) while its own part is unchanged, so a delta for the strip
@@ -31,30 +34,72 @@ function Countdown({ to, label = '' }) {
   return <span className="ev-count num" data-countdown={fast ? 'second' : 'minute'}>{label}{text}</span>;
 }
 
+// The agent's one pick for now, on a quiet raised surface: the line is the heading, and who picked it is said
+// underneath, in the small type of a caption.
 function Next({ next }) {
   const pick = nextPick(next);
   const name = useAssistantName();
   if (!pick.has) {
     return (
-      <div className="hint-next" aria-label="What is next">
-        <span className="hint-eyebrow">Next</span>
-        <div className="hint-body"><p className="hint-line">Nothing is pressing.</p></div>
-        <AskBtn text="what's next?">Ask {name} what’s next</AskBtn>
-      </div>
+      <section className="next next-none" aria-label="What is next">
+        <p className="next-quiet">Nothing is pressing. When something is, {name} puts it here.</p>
+        <AskBtn text="what's next?">Ask what’s next</AskBtn>
+      </section>
     );
   }
   return (
-    <div className="next" aria-label="What is next">
-      <span className="next-eyebrow">Next</span>
-      <p className="next-line">{pick.line}</p>
+    <section className="next" aria-labelledby="today-next">
+      <h2 className="next-line" id="today-next">{pick.line}</h2>
       {pick.why && <p className="next-why">{pick.why}</p>}
-    </div>
+      <p className="next-by"><i className="orb-dot" aria-hidden="true" />{assistantPossessive(name)} pick for what’s next</p>
+    </section>
   );
+}
+
+// One canvas measures the names, in the line's own font, so a name is placed only where it fits whole.
+let measureCtx = null;
+function measurer(el) {
+  if (!measureCtx && typeof document !== 'undefined') measureCtx = document.createElement('canvas').getContext('2d');
+  const style = el ? getComputedStyle(el) : null;
+  // Measured at the bold weight the live or next name is drawn in, so any name fits at either weight.
+  const font = style ? `600 12px ${style.fontFamily}` : '600 12px sans-serif';
+  return text => {
+    if (!measureCtx) return String(text).length * 7;
+    measureCtx.font = font;
+    return measureCtx.measureText(String(text)).width + 2;
+  };
+}
+
+function useWidth(ref) {
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return width;
 }
 
 function Timeline({ events, reminders, date }) {
   const now = useNow(60);
+  const track = useRef(null);
+  const width = useWidth(track);
   const tl = useMemo(() => dayTimeline({ events, reminders, now, date }), [events, reminders, now, date]);
+  const labels = useMemo(() => laneLabels(tl.blocks, width, measurer(track.current)), [tl.blocks, width]);
+  const lanes = labels.reduce((n, l) => Math.max(n, l.lane + 1), 0);
+  const nowPx = tl.now === null ? null : (tl.now / 100) * width;
+  // The time of now sits in the axis; an hour label it would touch gives way to it.
+  const nowSide = nowPx === null ? '' : nowPx < 22 ? 'start' : nowPx > width - 22 ? 'end' : '';
+  const nowSpan = nowPx === null ? null : nowSide === 'start' ? [nowPx, nowPx + 40] : nowSide === 'end' ? [nowPx - 40, nowPx] : [nowPx - 20, nowPx + 20];
+  const hourShown = h => {
+    if (!nowSpan) return true;
+    const x = (h.left / 100) * width;
+    return x + 18 + 6 < nowSpan[0] || x - 18 - 6 > nowSpan[1];
+  };
   const label = tl.blocks.length
     ? `The day: ${tl.blocks.map(b => `${b.title} ${hhmm(b.start)} to ${hhmm(b.end)}`).join(', ')}`
     : 'The day: nothing on the calendar';
@@ -62,31 +107,35 @@ function Timeline({ events, reminders, date }) {
   if (tl.live) sum = <>In <b>{tl.live.title}</b> until <span className="num">{hhmm(tl.live.end)}</span>.</>;
   else if (tl.next) sum = <>Free for <b className="num">{span(tl.free)}</b>, then <b>{tl.next.title}</b> at <span className="num">{hhmm(tl.next.start)}</span>{duration(tl.next.start, tl.next.end) && <> for <span className="num">{duration(tl.next.start, tl.next.end)}</span></>}.</>;
   else if (tl.blocks.length) sum = <>Nothing else is scheduled today.</>;
-  else sum = <>Nothing is on the calendar today.</>;
+  else sum = <>Nothing is on the calendar today. Events from your calendar show on this line.</>;
+  const state = (b, pre = 'tl') => (b.live ? ` ${pre}-live` : b.next ? ` ${pre}-next` : b.past ? ` ${pre}-past` : '');
+  const tipSide = left => (left > 70 ? ' tl-tip-end' : left < 12 ? ' tl-tip-start' : '');
+  const byId = useMemo(() => new Map(tl.blocks.map(b => [b.id, b])), [tl.blocks]);
   return (
     <div className="tl-wrap">
-      <div className="tl" role="img" aria-label={label}>
-        <div className="tl-track">
+      <div className="tl" role="img" aria-label={label} style={{ '--tl-lanes': lanes }}>
+        <div className="tl-names" aria-hidden="true">
+          {labels.map(l => (
+            <span key={l.id} className={`tl-name${l.end ? ' tl-name-end' : ''}${state(byId.get(l.id) || {}, 'tl-name')}`} style={{ left: l.end ? l.x - 7 : l.x, top: `calc(${lanes - 1 - l.lane} * var(--tl-lane))`, maxWidth: l.w + 7 }}>{l.title}</span>
+          ))}
+        </div>
+        <div className="tl-track" ref={track}>
           {tl.hours.map(h => <i key={h.h} className="tl-hour" style={{ left: `${h.left}%` }} />)}
           {tl.blocks.map(b => (
-            <span
-              key={b.id}
-              className={`tl-block${b.past ? ' tl-past' : ''}${b.live ? ' tl-live' : ''}${b.next ? ' tl-next' : ''}`}
-              style={{ left: `${b.left}%`, width: `${b.width}%` }}
-              title={`${hhmm(b.start)}–${hhmm(b.end)} ${b.title} (${duration(b.start, b.end)})`}
-            >
-              {b.named && <span className="tl-block-title">{b.title}</span>}
+            <span key={b.id} className={`tl-block${state(b)}${tipSide(b.left)}`} style={{ left: `${b.left}%`, width: `${b.width}%` }}>
+              <span className="tl-tip" aria-hidden="true"><b className="num">{hhmm(b.start)}–{hhmm(b.end)}</b> {b.title}</span>
             </span>
           ))}
           {tl.ticks.map(t => (
-            <i key={t.id} className={`tl-tick tl-tick-${t.state}`} style={{ left: `${t.left}%` }} title={`${hhmm(t.when)} ${t.text}`} />
+            <i key={t.id} className={`tl-tick tl-tick-${t.state}${tipSide(t.left)}`} style={{ left: `${t.left}%` }}>
+              <span className="tl-tip" aria-hidden="true"><b className="num">{hhmm(t.when)}</b> {t.text}</span>
+            </i>
           ))}
-          {tl.now !== null && (
-            <i className={`tl-now${tl.now > 88 ? ' tl-now-end' : ''}`} style={{ left: `${tl.now}%` }}><b className="num">{hhmm(now)}</b></i>
-          )}
+          {tl.now !== null && <i className="tl-now" style={{ left: `${tl.now}%` }} />}
         </div>
         <div className="tl-axis num" aria-hidden="true">
-          {tl.hours.map(h => <span key={h.h} style={{ left: `${h.left}%` }}>{h.label}</span>)}
+          {tl.hours.filter(hourShown).map(h => <span key={h.h} style={{ left: `${h.left}%` }}>{h.label}</span>)}
+          {tl.now !== null && <b className={`tl-axis-now${nowSide ? ` tl-axis-${nowSide}` : ''}`} style={{ left: `${tl.now}%` }}>{hhmm(now)}</b>}
         </div>
       </div>
       <p className="tl-sum">{sum}</p>
@@ -94,7 +143,7 @@ function Timeline({ events, reminders, date }) {
   );
 }
 
-function Event({ event, now, isNext }) {
+function EventRow({ event, now, isNext }) {
   const past = event.end <= now;
   const live = event.start <= now && event.end > now;
   const place = [event.where, event.calendar].filter(Boolean).join(' · ');
@@ -196,7 +245,7 @@ export function TodayContent() {
         <div className="col">
           <Section title="Today's three" count={three.length || undefined} aside={three.length ? `${doneCount} of ${three.length} done` : undefined} labelId="today-three">
             {three.length === 0 ? (
-              <Empty action={<AskBtn text="what are my three things for today?">Ask {name} to pick three</AskBtn>}>No three things picked for today yet.</Empty>
+              <Empty action={<AskBtn text="what are my three things for today?">Ask {name} to pick three</AskBtn>}>No three things picked yet. The three that matter most today go here, to tick off as you go.</Empty>
             ) : (
               <Rows items={three} estimate={44} label="Today's three" keyOf={r => r.n} render={r => <Three row={r} />} />
             )}
@@ -211,13 +260,13 @@ export function TodayContent() {
         <div className="col">
           <Section title="Now and next" count={events.length + reminders.length || undefined} labelId="today-now">
             {events.length === 0 ? (
-              <Empty>Nothing on your calendar today.</Empty>
+              <Empty>Nothing on your calendar today. Events show here with a countdown to the next one.</Empty>
             ) : (
-              <Rows items={events} estimate={44} label="Events today" render={e => <Event event={e} now={now} isNext={e === nextEvent} />} />
+              <Rows items={events} estimate={44} label="Events today" render={e => <EventRow event={e} now={now} isNext={e === nextEvent} />} />
             )}
             <h3 className="sub-title">Reminders</h3>
             {reminders.length === 0 ? (
-              <Empty action={<Btn small onClick={() => prefill('remind me to ')}>Add a reminder</Btn>}>No reminders for today.</Empty>
+              <Empty action={<Btn small onClick={() => prefill('remind me to ')}>Add a reminder</Btn>}>No reminders for today. Say “remind me to…” and it lands here.</Empty>
             ) : (
               <Rows items={reminders} estimate={44} label="Reminders" render={r => <Reminder reminder={r} now={now} />} />
             )}
@@ -228,10 +277,55 @@ export function TodayContent() {
   );
 }
 
+// Open the strip and put the keyboard on the first thing waiting there (an approval's Allow, a question's answer).
+function showNeeds() {
+  window.dispatchEvent(new Event('pa-needs-show'));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const list = document.querySelector('.need-list');
+    if (!list) return;
+    list.scrollIntoView({ block: 'nearest' });
+    list.querySelector('button:not(:disabled), input')?.focus();
+  }));
+}
+
+// The top of Today: the agent's orb, a greeting for the hour and one line on what it is doing now. The orb is
+// drawn in CSS (a few gradients), not the stage's canvas: it is a presence here, not the stage.
+function Presence({ date }) {
+  const name = useAssistantName();
+  const now = useNow(60);
+  const phase = useStore(voiceStore, v => v.phase);
+  const pick = useCallback(s => {
+    const p = presenceOf({ data: s.data, phase, link: s.link, name });
+    return { state: p.state, line: p.line, tone: p.tone, needsLine: p.needsLine };
+  }, [phase, name]);
+  const p = useStore(appStore, pick);
+  const hour = new Date(now * 1000).getHours();
+  return (
+    <div className="hello" data-state={p.state}>
+      <span className="hello-orb" aria-hidden="true"><i /></span>
+      <div className="hello-words">
+        <div className="hello-line">
+          <h1 className="view-title">{greeting(hour)}</h1>
+          {date && <p className="hello-date">{dayLabel(date)}</p>}
+        </div>
+        <p className={`hello-status${p.tone === 'bad' ? ' hello-bad' : ''}`} role="status">
+          <span>{p.line}</span>
+          {p.needsLine && (
+            <>
+              <span className="hello-sep" aria-hidden="true">·</span>
+              <button type="button" className="hello-needs" onClick={showNeeds}>{p.needsLine}</button>
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function TodayPage() {
   const date = useAppState(d => d.today?.date);
   return (
-    <View title={date ? dayLabel(date) : 'Today'}>
+    <View title={date ? dayLabel(date) : 'Today'} head={<Presence date={date} />} className="view-today">
       <TodayContent />
     </View>
   );

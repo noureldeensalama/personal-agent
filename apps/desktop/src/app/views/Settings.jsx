@@ -6,7 +6,7 @@ import { useAppState, useStore } from '../store.js';
 import { useAct, useAssistantName } from '../hooks.js';
 import { Btn, Chip, Empty, Note, Section, View } from '../ui.jsx';
 import { downChecks, mergeChecks } from '../logic.js';
-import { afternoonIndex, parseClock, parseQuiet, quietText } from '../settingsLogic.js';
+import { afternoonIndex, modelLine, parseClock, parseQuiet, quietText } from '../settingsLogic.js';
 import { prefill } from '../ask.js';
 import { EXPRESSION, PAUSE, canTune, liveProfile, profileText, snapSpeed, speedRange, speedText, voiceRows, voiceSub } from '../voiceLogic.js';
 import { SpeakerIcon } from '../../icons.jsx';
@@ -17,7 +17,8 @@ const LABELS = {
   autonomy: { full: 'Full: acts, then tells you', safe: 'Safe: asks before anything risky', off: 'Off: only answers' },
   mic_mode: { push_to_talk: 'Hold to talk (Option+Space)', wake_word: 'Wake word' },
 };
-const PROVIDERS = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI', ollama: 'Ollama (on this computer)' };
+
+const openSetup = () => window.dispatchEvent(new Event('pa-setup-open'));
 
 const nice = (key, value) => LABELS[key]?.[value] || String(value).replace(/[-_]/g, ' ');
 
@@ -258,13 +259,18 @@ function Fixed({ label, value, how, say }) {
 // The agent's own row: its name (the user's choice), the model behind it (`health.model`, {provider, model}, as
 // the core's stage reads it), and whether it can answer now.
 function Agent({ model, brain }) {
-  const name = useAssistantName();
-  const m = model && typeof model === 'object' ? model : {};
-  const provider = PROVIDERS[m.provider] || m.provider || '';
+  const line = modelLine(model);
   return (
     <>
-      <Typed id="agent_name" label="Name" hint="What the agent is called everywhere: here, on your phone, and when it speaks." shown={name} toValue={text => text.replace(/\s+/g, ' ').trim() || null} placeholder={`a name, like ${DEFAULT_NAME}`} wide />
-      <Shown label="Model" hint="Chosen in setup, with your own key." value={m.model ? `${m.model}${provider ? ` (${provider})` : ''}` : 'not reported'} />
+      <Typed id="agent_name" label="Name" hint="What the agent is called everywhere: here, on your phone, and when it speaks." shown={useAssistantName()} toValue={text => text.replace(/\s+/g, ' ').trim() || null} placeholder={`a name, like ${DEFAULT_NAME}`} wide />
+      {line ? (
+        <Shown label="Model" hint="Chosen in setup, with your own key. Run setup again to change it." value={<span className="ctl-model" title={line}>{line}</span>} />
+      ) : (
+        <Control label="Model" hint="No model is set up yet. Setup picks a provider and keeps your key in the system keychain.">
+          <span className="ctl-value ctl-missing">Not set up yet</span>
+          <Btn small kind="primary" onClick={openSetup}>Run setup again</Btn>
+        </Control>
+      )}
       {brain && (
         <Shown label="Answering" hint={brain.ok ? 'The model is loaded and ready.' : brain.detail || 'The model is not ready.'} value={brain.ok ? 'ready' : 'not ready'} />
       )}
@@ -408,9 +414,7 @@ export function SettingsContent() {
 
           <Section title="Setup" labelId="set-setup">
             <p className="set-hint">Name, personality, voice, model and key, permissions, and pairing a phone.</p>
-            <button type="button" className="btn" onClick={() => window.dispatchEvent(new Event('pa-setup-open'))}>
-              Run setup again
-            </button>
+            <Btn onClick={openSetup}>Run setup again</Btn>
           </Section>
 
           <p className="set-about">Personal Agent 0.1. It runs on this computer, with your own model key; nothing leaves it without your yes.</p>

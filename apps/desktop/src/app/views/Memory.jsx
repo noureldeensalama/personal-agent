@@ -72,10 +72,13 @@ function Fact({ file, fact }) {
   );
 }
 
-function File({ id }) {
+function File({ id, none = false }) {
   const item = useItem('memory_file', id);
   const name = useAssistantName();
-  const state = ItemState({ item, idle: `Choose a file to read what ${name} knows.`, what: 'memory file' });
+  const idle = none
+    ? `What ${name} remembers about you, your projects and the people in them opens here, one file at a time.`
+    : `Choose a file to read what ${name} knows.`;
+  const state = ItemState({ item, idle, what: 'memory file' });
   if (state) return state;
   const file = item.data;
   const sections = file.sections || [];
@@ -115,7 +118,7 @@ export function MemoryContent() {
     <div className="vc vc-split">
       <div className={`split${sel ? ' split-open' : ''}`}>
         <Pane className="pane-list" label="Memory files">
-          {files.length === 0 ? <Empty action={<Btn small onClick={() => prefill('remember that ')}>Tell {name} something to remember</Btn>}>{name} has no memory files yet. Tell it something to remember and it lands here.</Empty> : (
+          {files.length === 0 ? <Empty action={<Btn small onClick={() => prefill('remember that ')}>Add a memory</Btn>}>{name} has no memory files yet. Tell it something to remember and it lands here.</Empty> : (
             <Rows items={files} estimate={52} label="Files" render={f => (
               <button type="button" className={`pick${sel === f.id ? ' pick-on' : ''}`} aria-current={sel === f.id ? 'true' : undefined} onClick={() => go('memory', f.id)}>
                 <span className="pick-main">
@@ -128,7 +131,7 @@ export function MemoryContent() {
           )}
         </Pane>
         <Pane className="pane-detail" label="Memory file">
-          <File id={sel} key={sel} />
+          <File id={sel} key={sel} none={files.length === 0} />
         </Pane>
       </div>
     </div>

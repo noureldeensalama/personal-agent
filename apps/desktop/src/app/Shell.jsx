@@ -154,6 +154,12 @@ export default function Shell() {
   // Something asked for the composer (Space, "/", an empty state's action):
   // the strip has to be there to hold it (the chat holds its own).
   useEffect(() => { if (composeKey > 0 && !stageRef.current && navStore.getState().view !== 'chat') setStripOpen(true); }, [composeKey]);
+  // Today's "2 things need you" asks for the strip, where approvals are answered (Today.jsx showNeeds).
+  useEffect(() => {
+    const open = () => setStripOpen(true);
+    window.addEventListener('pa-needs-show', open);
+    return () => window.removeEventListener('pa-needs-show', open);
+  }, []);
 
   useEffect(() => {
     const onKey = e => {

@@ -21,6 +21,7 @@ export function emptyState(now) {
     health: {
       ...base.health,
       checks: [{ name: 'core', ok: true, detail: 'running' }, { name: 'brain', ok: false, detail: 'Pick a model provider in setup first.' }],
+      model: { provider: '', model: '' },
       failures: { window_s: 86400, healed: 0, needs_you: 0, by_area: {}, open: [] },
       notes: ['doctor: no saved result yet (run `pa doctor --save`)'],
     },
@@ -59,6 +60,7 @@ export function longState(now) {
     health: {
       ...base.health,
       checks: many(24, i => ({ name: `check ${i + 1}`, ok: i % 5 !== 0, detail: i % 6 === 0 ? LONG : 'Fine' })),
+      model: { provider: 'openrouter', model: 'example-lab/an-unusually-long-model-name-with-a-date-suffix-2026-11-30:extended' },
       failures: { window_s: 86400, healed: 12, needs_you: 2, by_area: { voice: 8, core: 6 }, open: many(2, i => ({ at: t - i * 600, area: ['voice', 'core'][i], kind: 'wedged', detail: LONG, count: 3 + i })) },
       notes: [LONG, 'calendar: access is off'],
     },

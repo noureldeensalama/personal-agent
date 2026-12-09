@@ -45,3 +45,16 @@ export function afternoonIndex(times) {
   if (at >= 0) return at;
   return list.length >= 3 ? 1 : -1;
 }
+
+const PROVIDERS = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI', ollama: 'Ollama' };
+
+// `health.model` ({provider, model}, chosen in setup) as the Model row says it: "OpenRouter · model-id". Null when
+// setup has not picked one yet (missing, `{}`, or blank strings), so the row can offer to run setup again.
+export function modelLine(model) {
+  const m = model && typeof model === 'object' ? model : {};
+  const id = String(m.model || '').trim();
+  const key = String(m.provider || '').trim();
+  if (!id) return null;
+  const provider = PROVIDERS[key.toLowerCase()] || key;
+  return provider ? `${provider} · ${id}` : id;
+}

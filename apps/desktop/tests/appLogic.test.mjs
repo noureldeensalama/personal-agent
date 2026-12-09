@@ -6,8 +6,10 @@ import { readFile, readdir } from 'node:fs/promises';
 
 import {
   cleanAway, summariseAway, mergeChecks, downChecks, dayStart, dayTimeline, countdownStep, nextPick, today3Rows,
-  needsRows, liveLabel, fuzzy, markParts, rankCommands, quickVerb,
+  needsRows, liveLabel, fuzzy, markParts, rankCommands, quickVerb, laneLabels,
 } from '../src/app/logic.js';
+import { greeting, presenceOf } from '../src/app/presence.js';
+import { emptyState } from '../src/app/fixtures/variants.js';
 import { askView, findTurn } from '../src/app/ask.js';
 import { createAppSocket } from '../src/app/socket.js';
 import { createStore } from '../src/app/store.js';
@@ -119,6 +121,49 @@ test('the window stretches for a 1 am look and a midnight event, and marks a liv
   const day = dayTimeline({ date: doc.today.date, now: doc.at, events: doc.today.events, reminders: doc.today.reminders });
   assert.equal(day.blocks.length, doc.today.events.length);
   assert.equal(day.ticks.length, doc.today.reminders.length);
+});
+
+test('the day\'s names sit whole in lanes above the line, the next event first, or not at all', () => {
+  const measure = text => text.length * 7;
+  const blocks = [
+    { id: 'a', title: 'Run', left: 0, past: true },
+    { id: 'b', title: 'Design review', left: 40, next: true },
+    { id: 'c', title: 'Call', left: 44 },
+    { id: 'd', title: 'Climbing with Sam', left: 46 },
+    { id: 'e', title: 'Late dinner', left: 97 },
+  ];
+  const got = laneLabels(blocks, 500, measure, { lanes: 2 });
+  const by = Object.fromEntries(got.map(l => [l.id, l]));
+  assert.equal(by.b.lane, 0, 'the next event takes the lane by the line');
+  assert.equal(by.c.lane, 1, 'a name that would touch it goes up a lane');
+  assert.ok(!by.d, 'a third name with no room is left to its tooltip, not cut');
+  assert.ok(by.e.x + by.e.w <= 500 && by.e.end, 'a name near the end hangs from its block\'s end, inside the line');
+  assert.ok(!by.b.end);
+  for (const lane of [0, 1]) {
+    const row = got.filter(l => l.lane === lane);
+    for (let i = 1; i < row.length; i += 1) assert.ok(row[i].x >= row[i - 1].x + row[i - 1].w, 'names in a lane never overlap');
+  }
+  assert.equal(laneLabels(blocks, 500, measure).find(l => l.id === 'd').lane, 2, 'by default a third row takes it');
+  assert.deepEqual(laneLabels(blocks, 0, measure), [], 'nothing before the line has a width');
+  assert.equal(laneLabels([{ id: 'x', title: 'A'.repeat(100), left: 0 }], 500, measure)[0].w, 200, 'a very long name is cut at max');
+});
+
+test('Today greets by the hour and says in one line what the agent is doing', () => {
+  assert.deepEqual([4, 5, 11, 12, 17, 18, 23, 0].map(greeting), ['Good evening', 'Good morning', 'Good morning', 'Good afternoon', 'Good afternoon', 'Good evening', 'Good evening', 'Good evening']);
+  const busy = presenceOf({ data: doc, name: 'Sol' });
+  assert.equal(busy.state, 'working');
+  assert.equal(busy.line, 'Sol is working on 2 things');
+  assert.equal(busy.needsLine, '2 things need you');
+  assert.equal(presenceOf({ data: doc, phase: 'listening', name: 'Sol' }).line, 'Sol is listening');
+  const quiet = { ...doc, strip: { live: [], needs_you: [], away: [] } };
+  assert.deepEqual([presenceOf({ data: quiet, name: 'Sol' }).line, presenceOf({ data: quiet, name: 'Sol' }).needsLine], ['Sol is ready', '']);
+  const one = { ...doc, strip: { ...doc.strip, live: [doc.strip.live[0]], needs_you: [doc.strip.needs_you[0]] } };
+  assert.equal(presenceOf({ data: one, name: 'Sol' }).line, `Sol is working: ${doc.strip.live[0].title}`);
+  assert.equal(presenceOf({ data: one, name: 'Sol' }).needsLine, '1 thing needs you');
+  const down = presenceOf({ data: emptyState(NOW), name: 'Sol' });
+  assert.deepEqual([down.state, down.tone], ['error', 'bad'], 'a brain that is down is not "ready"');
+  assert.equal(presenceOf({ data: quiet, link: 'offline', name: 'Sol' }).line, 'Sol is not connected');
+  assert.equal(presenceOf({ data: null, link: 'loading', name: 'Sol' }).line, 'Sol is starting', 'no document yet is not "ready"');
 });
 
 test('a countdown ticks each second only inside the last hour', () => {
