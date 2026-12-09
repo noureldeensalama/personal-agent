@@ -120,7 +120,7 @@ Say 'Installing Hermes into its own environment'
 if ((Invoke-Native { & $Uv venv --quiet --allow-existing --python $PyVersion $Venv }) -ne 0) { Die 'Creating the Python environment failed.' }
 if ((Invoke-Native { & $Uv pip install --quiet --python $Py -e "$HermesDir[$HermesExtras]" }) -ne 0) { Die 'Installing Hermes failed.' }
 # The core runs in the same environment; add what it needs beyond Hermes (keyring among them, for the keys).
-if ((Invoke-Native { & $Uv pip install --quiet --python $Py -r (Join-Path $Repo 'core\requirements.txt') }) -ne 0) {
+if ((Invoke-Native { & $Uv pip install --quiet --python $Py -r (Join-Path $Repo 'plugin\requirements.txt') -r (Join-Path $Repo 'core\requirements.txt') }) -ne 0) {
     Die "Installing the core's packages failed."
 }
 

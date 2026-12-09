@@ -178,3 +178,27 @@ def test_only_a_persons_screens_can_approve(core):
         c.gate.deny_all()
         c._loopback.close()
     asyncio.run(go())
+
+
+def test_streamed_replies_never_carry_a_secret(core):
+    key = "sk-or-v1-" + "0123456789abcdefghij"          # synthetic
+    assert key not in core.safe_text(f"Your key is {key} today.", final=True)
+    assert "[hidden]" in core.safe_text(f"Your key is {key} today.", final=True)
+    # mid-stream, half a key is held back
+    half = core.safe_text("Your key is sk-or-v1-01", final=False)
+    assert "sk-or" not in half and half.endswith("…")
+    assert core.safe_text("Plain words only.", final=False) == "Plain words only."
+
+
+def test_a_web_page_cannot_connect(core):
+    """A browser tab on any site sends its Origin; only the app's own web view is let in."""
+    async def go():
+        c = core.Core()
+        await c.listen()
+        with pytest.raises(Exception):
+            await connect(f"ws://127.0.0.1:{core.PORT}", origin="https://evil.example.com")
+        ok = await connect(f"ws://127.0.0.1:{core.PORT}", origin="tauri://localhost")
+        assert json.loads(await ok.recv())["content"] == "authenticate"
+        await ok.close()
+        c._loopback.close()
+    asyncio.run(go())

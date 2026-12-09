@@ -6,7 +6,7 @@ import { socket } from '../socket.js';
 
 let seq = 0;
 const TIMEOUT_MS = 30000;
-const CONNECT_WAIT_MS = 10000;
+const CONNECT_WAIT_MS = 20000;    // a cold start of the core takes a few seconds
 const LONG_OPS = new Set(['provider_test', 'provider_save', 'voice_sample']);
 
 export function setupRequest(op, fields = {}, deps = { socket }) {

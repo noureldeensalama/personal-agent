@@ -31,9 +31,15 @@ plugin may only ask the gate; the wake daemon may only report the wake word; a W
 only answer calls. A device's kind is recorded when it pairs, so a token cannot claim another kind.
 Every pairing gets its own device name, so pairing a second device never replaces the first.
 
-Known limit: the local token is a file readable by your user, so any program running as you can
-connect as the desktop. Personal Agent trusts your own user account, like every desktop app does;
-the agent's own terminal and code tools cannot do it silently, because those calls go through the gate.
+Self-protection: the agent never edits its own setup and never reads the core's secrets. The plugin refuses,
+without asking, any tool call that would write into Personal Agent's install, its Hermes home or its app-support
+folder, or read the loopback token, the paired-device list, pairing codes or SMTP settings. The core accepts
+WebSocket connections only from the desktop app's own web view or from clients that send no `Origin` (the plugin,
+the phone, the wake listener, a node), so a web page open in a browser cannot connect.
+
+Known limit: the loopback token is a file readable by your user account, so another program you run yourself
+can connect as the desktop. Personal Agent trusts your account, as every desktop app does; what it does not
+trust is the agent, which is why the rules above apply to the agent's own tools.
 
 Main frames:
 

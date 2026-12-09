@@ -27,6 +27,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import re
 import logging.handlers
 import os
 import secrets
@@ -67,6 +68,11 @@ ALLOWED = {
     "node": {"node.hello", "node.result", "ping"},
 }
 LISTENERS = {"desktop", "phone"}                   # who receives broadcasts
+# A web page in any browser can open a WebSocket to localhost; browsers always say where it comes from. Only the
+# desktop app's own web view (Tauri's origins on macOS and Windows) and clients that send no Origin at all (the
+# plugin, the phone, the wake listener, a node) may connect. PA_DEV_ORIGINS adds origins for local development.
+ORIGINS = [None, "tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"] + [
+    o.strip() for o in os.environ.get("PA_DEV_ORIGINS", "").split(",") if o.strip()]
 
 log = logging.getLogger("pa.core")
 
@@ -100,6 +106,23 @@ def local_token() -> str:
     with os.fdopen(fd, "w") as fh:
         fh.write(token)
     return token
+
+
+_SECRET_START = re.compile(r"(?:sk-|gh[pousr]_|xox[baprs]-|AKIA|eyJ|-----BEGIN)\S*$")
+
+
+def safe_text(text: str, final: bool = True) -> str:
+    """Reply text as it may be shown: anything shaped like a key, token or password replaced by [hidden] (the
+    plugin's redaction, the same one the final reply goes through). While a reply streams, a word that is the start
+    of such a value is held back until it is complete, so no frame ever carries half a key."""
+    try:
+        from personal_agent.secrets_check import redact
+        text = redact(text)
+    except Exception:  # noqa: BLE001 - the plugin is missing: hold back nothing more than the pattern below
+        pass
+    if not final:
+        text = _SECRET_START.sub("…", text)
+    return text
 
 
 class LiveTurn:
@@ -205,8 +228,8 @@ class Core:
 
     # ---- turns --------------------------------------------------------------------------------------------------
     async def reply_frame(self, turn: LiveTurn, final: bool) -> None:
-        await self.broadcast({"role": "app_reply", "turn": turn.turn_id, "text": turn.text, "final": final,
-                              "origin": turn.origin})
+        await self.broadcast({"role": "app_reply", "turn": turn.turn_id, "text": safe_text(turn.text, final),
+                              "final": final, "origin": turn.origin})
 
     async def run_turn(self, text: str, origin: str = "app", ws=None, turn_id: str = "") -> dict:
         """One message to the agent, start to finish. -> {"turn_id", "status", "text", "error"}."""
@@ -243,7 +266,8 @@ class Core:
         if failed and not turn.text:
             turn.text = f"That didn't work: {result.get('error') or 'the model returned nothing'}."
         await self.reply_frame(turn, final=True)
-        await self.broadcast({"role": "assistant", "content": turn.text, "turn_id": turn_id, "origin": origin})
+        await self.broadcast({"role": "assistant", "content": safe_text(turn.text), "turn_id": turn_id,
+                              "origin": origin})
         await self.broadcast({"role": "turn_state", "turn_id": turn_id,
                               "state": "failed" if failed else "completed", "origin": origin})
         app_state.touch("strip", "today")
@@ -466,8 +490,9 @@ class Core:
             approved = out["decision"] == "approve"
             if approved and kind.startswith("tool."):
                 self.approved_details.append((time.time(), detail))
+            reason = out.get("reason") or ("" if approved else "you said no")
             await ws.send(json.dumps({"type": "approval.answer", "id": msg.get("id"), "approved": approved,
-                                      "reason": out.get("reason") or out.get("by") or ""}))
+                                      "reason": reason}))
         elif cmd == "approve":
             ok = self.gate.resolve(str(msg.get("key") or msg.get("id") or ""), str(msg.get("choice") or "deny"),
                                    by=info["name"])
@@ -509,7 +534,7 @@ class Core:
     async def listen(self, lan_host: str = "") -> None:
         """Loopback always (bound once); plus this computer's home-network address while a phone may connect.
         Never 0.0.0.0. Changing the LAN listener leaves every open connection alone."""
-        opts = {"max_size": 16 * 1024 * 1024, "ping_interval": 20}
+        opts = {"max_size": 16 * 1024 * 1024, "ping_interval": 20, "origins": ORIGINS}
         if self._loopback is None:
             self._loopback = await serve(self.handler, "127.0.0.1", PORT, **opts)
             log.info("listening on 127.0.0.1:%d", PORT)

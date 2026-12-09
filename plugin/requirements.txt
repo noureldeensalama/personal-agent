@@ -1,0 +1,5 @@
+# The plugin's Python dependencies, installed into Personal Agent's Hermes environment by install.sh.
+# Keep in step with python_dependencies in personal_agent/plugin.yaml (Hermes checks those before loading).
+websockets>=12
+ddgs
+keyring; sys_platform != "darwin"

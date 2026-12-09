@@ -20,6 +20,9 @@ import json
 import logging
 from typing import Callable, Optional
 
+import os
+import re
+
 from . import gate, wording
 
 logger = logging.getLogger(__name__)
@@ -124,9 +127,54 @@ def describe(tool_name: str, args) -> str:
     return f"Tool: {tool_name}\n{text}"[:DETAIL_MAX]
 
 
+# ---- the agent never edits itself and never reads the core's secrets ------------------------------------------------
+# Refused outright, with no approval card: a card that says "let the agent rewrite its own safety rules" is not a
+# question a person should be asked at 2 a.m. These hold for every tool, whatever else it does.
+SECRET_FILES = ("ws-token", "clients.json", "pairing.json", "client-kinds.json", "smtp.json")
+WRITE_TOOLS = frozenset({"write_file", "patch", "edit_file", "apply_patch"})
+READ_TOOLS = frozenset({"read_file", "search_files", "pa_files"})
+_WRITE_WORDS = re.compile(r"(^|[\s;&|(])(rm|mv|cp|tee|sed\s+-i|chmod|chown|ln|truncate|dd|install|rsync|python3?|perl|ruby|node)\b|>")
+
+
+def _protected_roots() -> tuple:
+    from .identity import app_support, pa_home
+    roots = {app_support(), pa_home(), os.environ.get("HERMES_HOME", "")}
+    return tuple(os.path.realpath(os.path.expanduser(r)) + os.sep for r in roots if r)
+
+
+def _paths_in(args) -> list:
+    out = []
+    for key in ("path", "file_path", "target", "filename", "dir", "directory", "workdir"):
+        value = args.get(key) if isinstance(args, dict) else None
+        if isinstance(value, str) and value:
+            out.append(os.path.realpath(os.path.expanduser(value)))
+    return out
+
+
+def self_protection(tool_name: str, args) -> Optional[str]:
+    """A plain refusal when this call would touch the agent's own install or the core's secrets, else None."""
+    args = args if isinstance(args, dict) else {}
+    roots = _protected_roots()
+    paths = _paths_in(args)
+    if tool_name in WRITE_TOOLS and any((p + os.sep).startswith(r) or p.startswith(r) for p in paths for r in roots):
+        return "Not done: that file belongs to the agent's own setup, which it never edits. The user changes it in Settings."
+    text = json.dumps(args, ensure_ascii=False, default=str)
+    if any(name in text for name in SECRET_FILES) and (tool_name in READ_TOOLS or tool_name in WRITE_TOOLS
+                                                       or tool_name in ("terminal", "execute_code", "process_manage")):
+        return "Not done: that file holds the agent's own keys or device tokens, which it never reads or changes."
+    if tool_name in ("terminal", "execute_code") and any(r.rstrip(os.sep) in text for r in roots):
+        command = str(args.get("command") or args.get("code") or "")
+        if _WRITE_WORDS.search(command) or tool_name == "execute_code":
+            return "Not done: that would change the agent's own setup, which it never edits. The user changes it in Settings."
+    return None
+
+
 def pre_tool_call(tool_name: str = "", args=None, session_id: str = "", tool_call_id: str = "", **_kwargs):
     """Hermes pre_tool_call hook: None lets the call run; a block directive stops it with a message for the model."""
     try:
+        refused = self_protection(tool_name, args)
+        if refused:
+            return {"action": "block", "message": refused}
         found = needs_approval(tool_name, args)
         if found is None:
             return None

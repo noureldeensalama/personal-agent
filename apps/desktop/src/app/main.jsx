@@ -8,7 +8,7 @@ import Shell from './Shell.jsx';
 import Wizard from './setup/Wizard.jsx';
 import { setupRequest } from './setup/setupApi.js';
 import { ask } from './ask.js';
-import { connect, socket } from './socket.js';
+import { connect } from './socket.js';
 import { appStore } from './store.js';
 import { assistantName } from './assistant.js';
 
@@ -57,25 +57,15 @@ function Root() {
   const [setup, setSetup] = React.useState(false);
   const [startAt, setStartAt] = React.useState(0);
   React.useEffect(() => {
-    let asked = false;
-    const check = () => {
-      if (asked) return;
-      asked = true;
-      setupRequest('state').then(out => { if (!out.error && !out.setup_done) setSetup(true); });
-    };
-    let off = () => {};
-    const hook = () => {
-      if (!socket.transport) { setTimeout(hook, 200); return; }
-      off = socket.listen(frame => { if (frame?.role === 'system' && frame.content === 'authed') check(); });
-    };
-    hook();
+    // Ask once at start: setupRequest waits for the socket to sign in, so this cannot miss the moment it does.
+    setupRequest('state').then(out => { if (!out.error && !out.setup_done) setSetup(true); });
     try {
       const forced = new URLSearchParams(window.location.search).get('setup');
       if (forced) { setStartAt(Math.max(0, Number(forced) - 1) || 0); setSetup(true); }   // ?setup=3 opens step 3
     } catch {}
     const open = () => setSetup(true);
     window.addEventListener(SETUP_OPEN, open);
-    return () => { off(); window.removeEventListener(SETUP_OPEN, open); };
+    return () => window.removeEventListener(SETUP_OPEN, open);
   }, []);
   return (
     <>

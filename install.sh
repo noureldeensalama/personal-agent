@@ -79,8 +79,9 @@ fi
 say "Installing Hermes into its own environment"
 "$UV" venv --quiet --allow-existing --python "$PY_VERSION" "$HERMES_DIR/venv"
 VIRTUAL_ENV="$HERMES_DIR/venv" "$UV" pip install --quiet -e "$HERMES_DIR[$HERMES_EXTRAS]"
-# The core runs in the same environment; add what it needs beyond Hermes.
-VIRTUAL_ENV="$HERMES_DIR/venv" "$UV" pip install --quiet -r "$REPO/core/requirements.txt"
+# The plugin's own needs (Hermes refuses to load a plugin whose declared dependencies are missing), and the core's:
+# it runs in the same environment.
+VIRTUAL_ENV="$HERMES_DIR/venv" "$UV" pip install --quiet -r "$REPO/plugin/requirements.txt" -r "$REPO/core/requirements.txt"
 PY="$HERMES_DIR/venv/bin/python"
 
 # ---- 2. Personal Agent's own Hermes home + plugin --------------------------------------------------------------------

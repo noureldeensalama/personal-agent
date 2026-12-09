@@ -10,7 +10,7 @@ description: >-
   desktop clicks and typing, browser submits, code execution) unless the user approves the exact call through the
   core. The two senders ask the same way. Without a running core nothing risky is approved.
 author: Personal Agent contributors
-license: MIT
+license: Apache-2.0
 kind: standalone
 platforms:
   - macos
@@ -19,7 +19,6 @@ platforms:
 python_dependencies:
   - websockets>=12
   - ddgs
-  - keyring; sys_platform != "darwin"
 provides_tools:
   - pa_send_copy_open
   - pa_send_email
