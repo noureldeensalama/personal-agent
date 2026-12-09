@@ -84,9 +84,10 @@ const lowerFirst = s => (s && /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.sli
  * you: 1 approval". `join` is what goes between the word and its detail.
  * `down` is the failing core check ({name, detail}) when the agent cannot answer.
  */
-export function statusLine({ orbState, voice, live = [], link, error, needs = [], down = null }) {
+export function statusLine({ orbState, voice, live = [], link, error, needs = [], down = null, unset = false }) {
   const say = (word, detail = '', extra = {}) => ({ word, detail, join: ': ', ...extra });
   if (link === 'offline') return say('offline', error || `${assistantName()} is not answering. It retries by itself.`);
+  if (unset && orbState === 'idle') return say('set up', 'connect a model in Settings, Run setup again, to start talking');
   if (orbState === 'listening') return say('listening');
   if (orbState === 'thinking') return say(voice.phase === 'transcribing' ? 'hearing you' : 'thinking');
   if (orbState === 'speaking') return say(voice.phase === 'replying' ? 'answering' : 'speaking');

@@ -434,7 +434,8 @@ export default function Stage({ onLeave }) {
   const home = useStore(homeStore, s => s);
   const g = useMemo(() => (data.today || data.strip ? homeGlance(glanceables(data, now), home) : {}), [data, now, home, name]);
   const down = (data.health?.checks || []).find(c => c && c.ok === false && isCoreCheck(c)) || null;
-  const status = statusLine({ orbState, voice, live, link, error, needs: strip?.needs_you, down });
+  const unset = useAppState(d => !!(d?.health?.model && !d.health.model.provider));
+  const status = statusLine({ orbState, voice, live, link, error, needs: strip?.needs_you, down, unset });
   const ink = inkOf(palette, theme);
   const need = state.need ? needs.find(n => n.id === state.need) : null;
   const columns = layout.columns.length;

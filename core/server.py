@@ -318,10 +318,14 @@ class Core:
 
         def checks():
             ok, why = self.brain_ready()
-            rows = [{"name": "core", "ok": True, "detail": "running"},
-                    {"name": "brain", "ok": ok and self.link.alive,
-                     "detail": "ready" if ok and self.link.alive else (why or self.link.last_error or "starting")}]
-            return rows
+            prefs = settings.load()
+            if not prefs.get("provider") or not prefs.get("model"):
+                # Not set up is not a fault: the windows show a calm "connect a model" instead of an error.
+                brain = {"name": "brain", "ok": True, "detail": "not set up yet: connect a model in setup"}
+            else:
+                brain = {"name": "brain", "ok": ok and self.link.alive,
+                         "detail": "ready" if ok and self.link.alive else (why or self.link.last_error or "starting")}
+            return [{"name": "core", "ok": True, "detail": "running"}, brain]
 
         def prefs():
             p = settings.load()

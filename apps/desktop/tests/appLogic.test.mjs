@@ -315,3 +315,11 @@ test('a "needs you" title is never cut to one line: the command being approved i
     if (/white-space:\s*nowrap/.test(m[3])) assert.doesNotMatch(selector, /\.need-title\b/, `one-line rule on a need title: ${selector}`);
   }
 });
+
+test('with no model chosen yet the line invites setup instead of claiming it is ready', () => {
+  const data = { strip: { live: [], needs_you: [] }, health: { checks: [], model: { provider: '', model: '' } } };
+  const p = presenceOf({ data, phase: 'idle', link: 'live', name: 'Juno' });
+  assert.equal(p.line, 'Juno needs a model to start');
+  assert.equal(p.setup, 'Connect a model');
+  assert.equal(p.tone, '');
+});

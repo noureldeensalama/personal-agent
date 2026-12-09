@@ -71,7 +71,7 @@ function Root() {
       const forced = new URLSearchParams(window.location.search).get('setup');
       if (forced) { setStartAt(Math.max(0, Number(forced) - 1) || 0); setSetup(true); }   // ?setup=3 opens step 3
     } catch {}
-    const open = () => setSetup(true);
+    const open = e => { setStartAt(Math.max(0, Number(e?.detail?.step || 1) - 1)); setSetup(true); };
     window.addEventListener(SETUP_OPEN, open);
     return () => { alive = false; window.removeEventListener(SETUP_OPEN, open); };
   }, []);

@@ -296,7 +296,7 @@ function Presence({ date }) {
   const phase = useStore(voiceStore, v => v.phase);
   const pick = useCallback(s => {
     const p = presenceOf({ data: s.data, phase, link: s.link, name });
-    return { state: p.state, line: p.line, tone: p.tone, needsLine: p.needsLine };
+    return { state: p.state, line: p.line, tone: p.tone, needsLine: p.needsLine, setup: p.setup || '' };
   }, [phase, name]);
   const p = useStore(appStore, pick);
   const hour = new Date(now * 1000).getHours();
@@ -310,6 +310,13 @@ function Presence({ date }) {
         </div>
         <p className={`hello-status${p.tone === 'bad' ? ' hello-bad' : ''}`} role="status">
           <span>{p.line}</span>
+          {p.setup && (
+            <>
+              <span className="hello-sep" aria-hidden="true">·</span>
+              <button type="button" className="hello-needs"
+                onClick={() => window.dispatchEvent(new CustomEvent('pa-setup-open', { detail: { step: 4 } }))}>{p.setup}</button>
+            </>
+          )}
           {p.needsLine && (
             <>
               <span className="hello-sep" aria-hidden="true">·</span>

@@ -37,6 +37,10 @@ export function presenceOf({ data, phase = 'idle', link = 'live', name }) {
       const title = String(live[0]?.title || '').trim();
       return say(title ? `${name} is working: ${title}` : `${name} is working`);
     }
-    default: return say(`${name} is ready`);
+    default:
+      if (data?.health?.model && !data.health.model.provider) {
+        return { ...say(`${name} needs a model to start`), setup: 'Connect a model' };
+      }
+      return say(`${name} is ready`);
   }
 }
