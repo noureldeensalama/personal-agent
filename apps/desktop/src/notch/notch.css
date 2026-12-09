@@ -1,0 +1,267 @@
+/* The notch. Every colour is a token from src/tokens.css (AA-verified in both themes). The window is transparent;
+   only the pill paints, on the same opaque surfaces the main window measures its text against.
+
+   The numbers that size the pill (34 px rows, 20 px title lines, 18 px detail lines, the gaps) are the ones
+   notchLogic.js adds up to size the native window: change them together. */
+
+html, body, #root { height: 100%; background: transparent; }
+body { overflow: hidden; font-size: 13px; line-height: 20px; }
+
+.notch-frame {
+  position: fixed;
+  inset: 4px 0 auto 0;               /* FRAME.top */
+  display: flex;
+  justify-content: center;
+}
+
+/* ---- the pill ----------------------------------------------------------------------------------------------- */
+.notch {
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  background: var(--bg-1);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 17px;
+  /* Contact shadow plus a short soft one: it has 14 px of window below it, no more. */
+  box-shadow: 0 1px 2px var(--scrim), 0 6px 12px -6px var(--scrim);
+  /* Collapsing: a plain exponential ease-out, quick. */
+  transition:
+    width 260ms var(--ease-out),
+    height 260ms var(--ease-out),
+    border-radius 260ms var(--ease-out),
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+/* Growing into a card: the same properties on a spring that settles without bouncing, a touch longer. Transitions
+   restart from wherever the pill is, so a change in the middle of a change never jumps. */
+.notch[data-mode="approval"] {
+  border-radius: 20px;
+  background: var(--bg-raised);
+  transition:
+    width 300ms var(--spring),
+    height 300ms var(--spring),
+    border-radius 300ms var(--ease-out),
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.notch[data-mode="reply"] { transition-duration: 220ms; }
+.notch.notch-high { background: var(--risk-surface); border-color: var(--danger); }
+
+/* ---- its own row: the orb and one line; the whole row opens the main window --------------------------------- */
+.notch-head {
+  flex: none;
+  height: 32px;                      /* 34 with the pill's border */
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px 0 13px;
+  margin: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.notch-head:hover { background: var(--fill); }
+.notch-head:active { background: var(--fill-hover); }
+.notch-head:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
+
+.notch-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+.notch-line-bad { color: var(--danger-text); }
+.notch-line-ok { color: var(--text); }
+.notch[data-mode="approval"] .notch-line { color: var(--text-dim); font-weight: 500; }
+.notch[data-mode="approval"] .notch-line-bad { color: var(--danger-text); }
+.notch[data-mode="reply"] .notch-line { font-weight: 400; }
+
+.notch-aside {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.notch-aside-low { color: var(--danger-text); font-weight: 600; }
+
+/* ---- the orb: a small sphere, teal into violet, breathing at the agent's pace ------------------------------- */
+.notch-orb {
+  --orb-a: var(--orb-from);
+  --orb-b: var(--orb-to);
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 40% 30% at 35% 28%, color-mix(in oklab, white 55%, transparent) 0%, transparent 100%),
+    radial-gradient(circle at 36% 32%, color-mix(in oklab, var(--orb-a) 70%, white) 0%, var(--orb-a) 34%,
+                    color-mix(in oklab, var(--orb-a), var(--orb-b)) 68%, var(--orb-b) 100%);
+  animation: notch-breathe 5.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  transition: opacity var(--dur) var(--ease);
+}
+/* Transform only: this window is always on screen, and a filter here would repaint every frame. */
+@keyframes notch-breathe {
+  0%, 100% { transform: scale(0.9); }
+  50% { transform: scale(1.05); }
+}
+/* Each state has its own colour, so it reads with motion off too: ready and answering teal into violet, thinking
+   violet, working teal, waiting on the user amber, a problem red, not set up an empty ring, offline grey. */
+[data-state="thinking"] .notch-orb { --orb-a: var(--secondary-text); --orb-b: var(--secondary); animation-duration: 1.6s; }
+[data-state="answering"] .notch-orb { animation-duration: 2.4s; }
+/* Working: teal, and a light runs round the rim. */
+[data-state="working"] .notch-orb { --orb-a: var(--accent); --orb-b: var(--accent-strong); animation-duration: 2.4s; }
+[data-state="working"] .notch-orb::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--orb-from), transparent 35%, transparent);
+  -webkit-mask: radial-gradient(closest-side, transparent 72%, #000 76%);
+  mask: radial-gradient(closest-side, transparent 72%, #000 76%);
+  animation: notch-spin 1.4s linear infinite;
+}
+@keyframes notch-spin { to { transform: rotate(360deg); } }
+/* Waiting on the user: the warning hue, a quicker breath. */
+[data-state="needs-you"] .notch-orb { --orb-a: color-mix(in oklab, var(--warning) 85%, white); --orb-b: var(--warning); animation-duration: 1.8s; }
+[data-state="error"] .notch-orb { --orb-a: var(--danger-text); --orb-b: var(--danger); animation: none; }
+/* Not set up yet: an empty ring, still. */
+[data-state="setup"] .notch-orb { background: none; border: 1.5px solid var(--control-border); animation: none; }
+[data-state="offline"] .notch-orb { background: var(--text-faint); opacity: 0.55; animation: none; }
+[data-state="starting"] .notch-orb { opacity: 0.6; animation-duration: 1.6s; }
+
+/* ---- the approval card --------------------------------------------------------------------------------------- */
+.notch-body {
+  /* Laid out at the card's final size from the first frame (--body-w, --body-h) and revealed by the pill's own
+     growing clip, centred as it grows: nothing reflows while the card opens or closes, and the title's measured
+     line count (main.jsx) is the one it will have. */
+  flex: none;
+  align-self: center;
+  width: var(--body-w);
+  height: var(--body-h);
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px 14px;              /* CARD.padX, CARD.padBottom */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms var(--ease), visibility 0s linear 120ms;
+}
+.notch[data-mode="approval"] .notch-body {
+  opacity: 1;
+  visibility: visible;
+  /* In once the pill has begun to open, so the words never sit on a box too small for them. */
+  transition: opacity 200ms var(--ease-out) 90ms, visibility 0s;
+}
+.notch-body p { margin: 0; }
+
+.notch-risk {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+  margin-bottom: 2px !important;     /* CARD.risk = 20 */
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--danger-text);
+}
+.notch-title {
+  flex: none;
+  font-size: 13px;
+  line-height: 20px;                 /* CARD.titleLine */
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;             /* CARD.titleMax */
+  overflow: hidden;
+  text-wrap: pretty;
+}
+.notch-detail {
+  flex: 1 1 auto;
+  min-height: 34px;                  /* one line and its padding */
+  margin: 8px 0 0;                   /* CARD.detailGap */
+  padding: 7px 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;                 /* CARD.detailLine */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background: var(--bg-0);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 8px;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+}
+.notch-detail:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.notch-actions {
+  flex: none;
+  margin-top: auto;
+  padding-top: 12px;                 /* CARD.actionsGap */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.notch-btn {
+  height: 32px;                      /* CARD.actions */
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--control-border);
+  background: var(--bg-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease), transform 90ms var(--ease);
+}
+.notch-btn:hover:not(:disabled) { background: var(--fill-hover); }
+.notch-btn:active:not(:disabled) { transform: scale(0.98); }
+.notch-btn-primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); font-weight: 600; }
+.notch-btn-primary:hover:not(:disabled) { background: var(--accent-strong); filter: brightness(1.06); }
+.notch-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.notch-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* ---- reduced motion: the pill changes size at once, the orb holds still ------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .notch, .notch[data-mode="approval"], .notch-body, .notch[data-mode="approval"] .notch-body { transition: none; }
+  .notch-orb, .notch-orb::after { animation: none !important; }
+}
+
+/* ---- design mode only (a plain browser): a stand-in desktop so the pill can be judged where it will live ----- */
+.notch-design body {
+  background:
+    linear-gradient(var(--bg-raised), var(--bg-raised)) top / 100% 24px no-repeat,
+    radial-gradient(70% 60% at 30% 20%, var(--glow-a), transparent 70%),
+    radial-gradient(60% 60% at 75% 80%, var(--glow-b), transparent 70%),
+    var(--bg-0);
+}
+.notch-design .notch-frame { top: 28px; }   /* below the stand-in menu bar */
+.notch-design-tag {
+  position: fixed;
+  right: 12px;
+  bottom: 10px;
+  font-size: 12px;
+  color: var(--text-dim);
+}

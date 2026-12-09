@@ -134,8 +134,9 @@ STRIP: outbox, money, people, automations and work views, `outbox.rs`, `proactiv
 real-data `app_state.*.json` fixtures (replaced by a synthetic one), `preview/`, `dist/`,
 lockfiles (regenerated), every icon and brand asset.
 
-DEFER to v0.2: the notch HUD window (`Notch.jsx`, `hud.rs`, `notch_geom.rs`, card overlay). Its
-approval cards are covered by the app window and the phone in v0.1.
+DEFERRED, then built new for v0.1: the notch overlay. The source's notch HUD (`Notch.jsx`, `hud.rs`,
+`notch_geom.rs`) was not ported; a smaller notch page (`apps/desktop/src/notch/`) was written fresh on top of the
+same app document: presence at rest, an approval card with the exact action, the latest reply line.
 
 NEW: first-run wizard (6 steps), one token file (`src/tokens.css`) with the midnight + teal
 palette, new icon set.
@@ -184,6 +185,6 @@ Realistic target for the first day: items 1 and 2, with 3 and 4 started.
 - The core runs inside Personal Agent's own Hermes venv (one venv, not two).
 - Hermes runs with the user's home as its working folder, never its own checkout.
 - The desktop app talks to the core directly over a loopback WebSocket; the old Rust-held socket and the notch
-  HUD were not carried over (the HUD was deferred, as planned).
+  HUD were not carried over; a new, smaller notch overlay was written later on the same loopback connection.
 - 31 ported core modules are not wired into the v0.1 server; see `docs/ARCHITECTURE.md`.
 - `docs/V0.1-CHECKLIST.md` records what was verified on the build machine and what was not.

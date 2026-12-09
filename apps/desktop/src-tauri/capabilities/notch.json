@@ -1,0 +1,10 @@
+{
+  "identifier": "notch",
+  "description": "The notch: the always-on-top pill. It reads the core token, asks the shell to start the core, resizes itself and brings the main window forward; nothing else.",
+  "windows": [
+    "notch"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

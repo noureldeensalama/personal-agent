@@ -13,6 +13,7 @@
 ## Features
 
 - **Desktop app** (macOS; Windows experimental): chat, a calm animated orb that shows when it is listening, thinking or speaking, today's plan, life notes and memory, all in one window.
+- **The notch.** A small pill at the top centre of the screen, just under the menu bar, shows what the agent is doing at a glance; when an approval is waiting it opens to show exactly what will happen, with Allow once and Deny, so you can answer without opening the window. Hide it from the tray.
 - **Talk to it.** Hold <kbd>Option</kbd>+<kbd>Space</kbd>, speak, let go. Speech is transcribed and spoken on this computer (whisper.cpp in, Piper out; the higher-quality Kokoro voice is planned). An optional wake word you train yourself (experimental).
 - **It does things.** Files, apps, the terminal and the web, always asking before anything it cannot take back. Computer use (seeing a window, clicking and typing) is opt-in with `pa computer-use install` and experimental.
 - **An approval gate for everything that leaves.** Email, a message, a form submission, a post: each one waits for your OK on the desktop or your phone, with exactly what will be sent.

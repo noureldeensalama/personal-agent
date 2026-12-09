@@ -21,8 +21,26 @@
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "visible": true
+      },
+      {
+        "label": "notch",
+        "title": "Personal Agent notch",
+        "url": "notch.html",
+        "width": 236,
+        "height": 52,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false,
+        "focus": false,
+        "shadow": false,
+        "acceptFirstMouse": true,
+        "visibleOnAllWorkspaces": true
       }
     ],
+    "macOSPrivateApi": true,
     "security": {
       "csp": "default-src 'self'; connect-src 'self' ws://127.0.0.1:47810; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
     }

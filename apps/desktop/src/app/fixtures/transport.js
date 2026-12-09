@@ -3,7 +3,7 @@
 // document and applies just enough of each action to its own copy that the screen behaves: an approved
 // approval leaves "Needs you", a stopped task leaves "Now", a ticked thing of today's three is done.
 //
-// ?fixture=1 normal · ?fixture=empty · ?fixture=long · ?fixture=offline
+// ?fixture=1 normal · ?fixture=calm · ?fixture=empty · ?fixture=long · ?fixture=offline
 // ?name=<words> greets as another agent name (the `authed` frame), to check every label follows it.
 import { fixtureItems, fixtureState } from './state.js';
 import { emptyState, longItems, longState } from './variants.js';
@@ -17,6 +17,11 @@ export function buildFixture(name = '1', nowSec = Math.floor(Date.now() / 1000))
   const withChat = (built, rows) => ({ ...built, chat: rows, make: { ...built.make, chat: chatMaker(rows) } });
   if (name === 'empty') {
     return withChat({ state: emptyState(nowSec), items: {}, make: { memory_graph: () => null } }, []);
+  }
+  if (name === 'calm') {
+    // Nothing running and nothing waiting: the agent at rest (the notch's resting pill).
+    const state = fixtureState(nowSec);
+    return withChat({ state: { ...state, strip: { ...state.strip, live: [], needs_you: [] } }, items: fixtureItems(nowSec), make: { memory_graph: () => null } }, morning(nowSec));
   }
   if (name === 'long') {
     const state = longState(nowSec);

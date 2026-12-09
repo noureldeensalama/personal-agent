@@ -1,14 +1,15 @@
 # Architecture
 
-Personal Agent is four programs on one computer and one on a phone:
+Personal Agent is four programs on one computer, one on a phone, and an optional node on a Windows PC:
 
 | Part | Where | What it does |
 |---|---|---|
 | **Core** (`core/`) | Python, `~/.personal-agent/app/core`, launch agent `com.personalagent.core` | The hub. One WebSocket server (`127.0.0.1:47810`, plus the home-network address once a phone is paired). Owns the approval gate, the app document, pairing, voice turns, and the Hermes child. |
 | **Hermes Agent** | `~/.personal-agent/hermes` (stock, pinned), home in `~/.personal-agent/hermes-home` | The agent runtime: sessions, the model call, tools, skills. Runs as a child of the core over stdio JSON-RPC (`python -m tui_gateway.entry`). |
 | **Plugin** (`plugin/personal_agent/`) | Loaded by Hermes from its plugin folder | Personal Agent's tools (memory, reminders, files, senders...), the `pre_tool_call` veto, the reply transform. |
-| **Desktop app** (`apps/desktop/`) | Tauri + React | The window, tray and push-to-talk key. Talks to the core directly over loopback. |
+| **Desktop app** (`apps/desktop/`) | Tauri + React | The window, tray and push-to-talk key, and the notch: a transparent always-on-top pill under the menu bar (`notch.html`) showing the agent's state, a streaming reply's newest line, and a waiting approval with Allow once / Deny. Each window talks to the core directly over loopback; the notch reads the app document as window `notch`, so it never counts as the app window being open. |
 | **iPhone + Watch** (`apps/ios/`) | SwiftUI | Chat, cards and approvals over the home network, paired by QR code. |
+| **Windows node** (`apps/windows/`, experimental) | Python on a paired PC | Lends the PC's screen, mouse, keyboard and home folder to the agent; every change approved first. |
 
 Voice helpers run on demand: whisper.cpp's server on `127.0.0.1:47811`, Piper in the core's process
 (or Kokoro on `127.0.0.1:47812`).
@@ -19,7 +20,7 @@ Every connection to the core starts the same way:
 
 ```
 core -> {"role":"system","content":"authenticate"}
-app  -> {"auth":"<token>","client":"desktop"|"plugin"|"phone"}
+app  -> {"auth":"<token>","client":"desktop"|"plugin"|"phone"|"node"}
 core -> {"role":"system","content":"authed","agent_name":"..."}     (or closes with 1008)
 ```
 
@@ -27,8 +28,9 @@ Local clients (desktop, plugin) use the token the core writes at each start to
 `<app support>/run/ws-token` (mode 0600) and must come from loopback. A phone uses its own device
 token, issued once when it pairs. What each kind of client may send is fixed in `core/server.py`
 (`ALLOWED`): only the desktop and a paired phone may approve, chat or read the app document; the
-plugin may only ask the gate; the wake daemon may only report the wake word; a Windows node may
-only answer calls. A device's kind is recorded when it pairs, so a token cannot claim another kind.
+plugin may only ask the gate and call a paired node through the hub; the wake daemon may only report
+the wake word; a Windows node may only say hello and answer calls. A device's kind is recorded when it
+pairs, so a token cannot claim another kind.
 Every pairing gets its own device name, so pairing a second device never replaces the first.
 
 Self-protection: the agent never edits its own setup and never reads the core's secrets. The plugin refuses,
@@ -58,6 +60,9 @@ Main frames:
 | `voice_heard`, `voice_audio` | core → app | What was understood; the spoken reply |
 | `{"type":"approval.ask"}` / `approval.answer` | plugin ↔ core | The gate |
 | `approval`, `approval_result` | core → apps | A card opened; it was decided |
+| `{"type":"node.list"}` / `node.list.answer` | plugin ↔ core | The connected PCs and their ops |
+| `{"type":"node.call","node","op","args"}` / `node.answer` | plugin ↔ core | One op on a PC, through the hub |
+| `node.hello`, `node.result` / `node.call` | node ↔ core | A PC says what it can do, and answers calls |
 | `{"cmd":"setup","op":...}` | desktop ↔ core | The first-run wizard |
 
 ## A typed turn
@@ -78,8 +83,8 @@ plugin (inside Hermes)            core                         desktop / phone
                 ◀─approval.answer─        ◀──approve/deny────
 ```
 
-- Asks come from three places: the senders (`pa_send_email`, `pa_send_copy_open`), the veto on Hermes'
-  own tools, and Hermes' own dangerous-command `approval` request (a server-to-client JSON-RPC request
+- Asks come from four places: the senders (`pa_send_email`, `pa_send_copy_open`), the veto on Hermes'
+  own tools, the node hub (every change on a paired PC), and Hermes' own dangerous-command `approval` request (a server-to-client JSON-RPC request
   the core answers). A command the person approved through the veto a moment earlier is not asked
   about a second time.
 - Only an explicit approve approves. Deny, no answer within the timeout (300 s), a closed socket, or
@@ -87,6 +92,15 @@ plugin (inside Hermes)            core                         desktop / phone
   not run.
 - Decisions are appended to `<app support>/logs/approvals.log` with the summary, never with message
   bodies or secrets.
+
+## The node hub
+
+A Windows PC paired as a node (`apps/windows`) connects out to the core and says `node.hello` with its ops.
+`core/node_hub.py` keeps the connected nodes by the name they were paired as. The plugin's `pa_pc` tool is the
+only way to call one: the hub checks the node and op first, raises an approval card with the exact arguments for
+every op that changes something, and sends the call only after an approve, carrying the gate's ask id as
+`approval` and a fresh `action_id`; the node refuses a change without one. Read-only ops pass without a card. A
+change that was sent and then lost its node or timed out is reported as `unknown` (it may have happened).
 
 ## Keys
 
@@ -152,5 +166,5 @@ server does not call them yet. They are the starting point for v0.2, not feature
 | Routines | `daily` (the plugin runs the nightly memory pass instead), `system` |
 
 What v0.1 does run: `server`, `hermes_link`, `approvals`, `app_state`, `setup_api`, `pairing`, `client_auth`,
-`voice_turn`, `stt_server`, `voice_settings`, `voice_audition`, `chores` (reminders, morning brief), `agents`,
+`node_hub`, `voice_turn`, `stt_server`, `voice_settings`, `voice_audition`, `chores` (reminders, morning brief), `agents`,
 `keys`, `providers`, `settings`, `personas`, `doctor`, the launch renderers, and their helpers.

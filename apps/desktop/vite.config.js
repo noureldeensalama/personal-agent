@@ -6,4 +6,13 @@ export default defineConfig({
   base: './',
   clearScreen: false,
   server: { port: 1420, strictPort: true },
+  build: {
+    // Two windows, two pages: the main window and the notch (a small always-on-top pill with its own bundle).
+    rolldownOptions: {
+      input: {
+        main: 'index.html',
+        notch: 'notch.html',
+      },
+    },
+  },
 });

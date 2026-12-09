@@ -85,7 +85,8 @@ export function fixtureState(now) {
         { id: 'job:morning_brief', kind: 'job', title: 'Morning brief', step: '', started: now - 40, steps_done: 0, steps_total: 0, can_stop: false },
       ],
       needs_you: [
-        { id: 'appr:a1', kind: 'approval', title: 'Email the summary to alex@example.com', risk: 'high', expires: now + 240, created: now - 60 },
+        { id: 'appr:a1', kind: 'approval', title: 'Email the summary to alex@example.com', risk: 'high', expires: now + 240, created: now - 60,
+          detail: 'To: alex@example.com\nSubject: Acme site review, summary\n\nHi Alex,\nThe home page edits are in. Two questions are\nleft for Thursday; the notes are attached.\n\nSam' },
         { id: 'q:q7', kind: 'question', title: 'Should the meeting notes go in the Acme folder or in Notes?', options: ['Acme folder', 'Notes'] },
       ],
       away: [
