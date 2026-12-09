@@ -64,6 +64,9 @@ developer team; see [apps/ios/README.md](apps/ios/README.md).
 - **Keys only in the OS keychain.** Your model key and SMTP password go into the macOS Keychain (Windows: Credential Manager). They are never written to a config file or a log, and reach the agent runtime only in its process environment.
 - **Voice runs locally.** Recording happens only while you hold the talk key. Transcription and speech run on your computer.
 - **No telemetry.** Nothing is reported anywhere. The only network traffic is to the model provider you chose, and to websites when you ask it to research or browse.
+- **It cannot edit itself.** The agent's own tools are refused, without even asking, if they would change its
+  install, its configuration or its safety rules, or read the core's token or paired-device list. A web page in your
+  browser cannot connect to the core either.
 - **Replies never repeat secrets.** A key, token or password that shows up in a file or a conversation is replaced with `[hidden]` before the reply reaches you.
 - **Your phone is paired, not exposed.** The core listens on loopback, and on your home network only once a phone is paired, with a per-device token. Nothing is opened to the internet.
 
