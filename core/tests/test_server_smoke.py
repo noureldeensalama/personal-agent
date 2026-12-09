@@ -221,3 +221,24 @@ def test_the_desktop_token_cannot_act_as_the_plugin_and_the_plugin_cannot_approv
         assert c.turn is None
         c._loopback.close()
     asyncio.run(go())
+
+
+def test_pairing_closes_itself_when_the_code_expires(monkeypatch):
+    import pairing
+
+    class FakeCore:
+        pairing_open = True
+        _pairing_round = 2
+        listened = 0
+
+        async def listen(self, lan_host=None):
+            self.listened += 1
+
+    async def go():
+        core = FakeCore()
+        await pairing._close_when_expired(core, 1, delay_s=0)      # an older round: a newer code is still open
+        assert core.pairing_open is True
+        await pairing._close_when_expired(core, 2, delay_s=0)
+        return core
+    core = asyncio.run(go())
+    assert core.pairing_open is False and core.listened == 1

@@ -1,7 +1,7 @@
 """Personal Agent's plugin for stock Hermes Agent.
 
 `register(ctx)` adds the agent's own tools (memory, reminders, files, screen, terminals, research, background tasks,
-two gated senders) and its hooks (turn context, the gates, bookkeeping) to Hermes. Nothing is imported at package
+a paired PC's hands, two gated senders) and its hooks (turn context, the gates, bookkeeping) to Hermes. Nothing is imported at package
 level: bin tools import single modules, and loading the whole plugin for each of them would only cost time.
 
 Order matters in one place: every pre_tool_call check runs inside one callback, cheapest veto first and the approval
@@ -26,6 +26,7 @@ def _tools():
         ("pa_terminals", "terminals", "pa_terminals", False, "\N{DESKTOP COMPUTER}"),
         ("pa_research", "research", "research_tool", False, "\N{LEFT-POINTING MAGNIFYING GLASS}"),
         ("pa_task", "task_tool", "pa_task", False, "\N{HOURGLASS WITH FLOWING SAND}"),
+        ("pa_pc", "pc_tool", "pa_pc", False, "\N{PERSONAL COMPUTER}"),
     )
 
 

@@ -11,6 +11,7 @@ connection still needs a device token.
 from __future__ import annotations
 
 import base64
+import asyncio
 import secrets
 
 import client_auth
@@ -31,8 +32,17 @@ async def open_pairing(core, name: str = "iphone") -> dict:
     link = client_auth.pair_link(host, client_auth.PAIR_PORT, code)
     core.pairing_open = True
     await core.listen(lan_host=host)
+    # Nobody paired before the code expired: stop listening on the home network again (unless a newer code is open).
+    core._pairing_round = getattr(core, "_pairing_round", 0) + 1
+    asyncio.get_running_loop().create_task(_close_when_expired(core, core._pairing_round))
     return {"ok": True, "link": link, "host": host, "port": client_auth.PAIR_PORT, "code": code,
             "expires_in": client_auth.PAIR_CODE_TTL_S, "qr_svg": qr_svg(link)}
+
+
+async def _close_when_expired(core, round_no: int, delay_s: float = None) -> None:
+    await asyncio.sleep(client_auth.PAIR_CODE_TTL_S + 5 if delay_s is None else delay_s)
+    if core.pairing_open and getattr(core, "_pairing_round", 0) == round_no:
+        await close_pairing(core)
 
 
 async def close_pairing(core) -> dict:

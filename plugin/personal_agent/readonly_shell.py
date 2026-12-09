@@ -242,11 +242,19 @@ def is_read_only(command: str) -> bool:
     return True
 
 
+# pa_pc ops that change nothing on the paired PC (apps/windows/contract.py: changes_world false). Its `action` is
+# "call" for every op, so the op decides. Anything else, an unknown op included, is a change.
+PC_READ_OPS = frozenset({"ping", "resume", "see", "apps", "windows", "clipboard_get", "files_list", "files_read"})
+
+
 def changes(tool_name: str, args) -> bool:
     """Would this tool call change something (as opposed to reading or answering)?"""
     args = args if isinstance(args, dict) else {}
     if tool_name in _READERS:
         return False
+    if tool_name == "pa_pc":
+        action = str(args.get("action") or "").strip().lower()
+        return not (action == "list" or (action == "call" and str(args.get("op") or "").strip() in PC_READ_OPS))
     if tool_name in _READ_ACTIONS:
         return str(args.get("action") or "").strip().lower() not in _READ_ACTIONS[tool_name]
     if tool_name == "terminal":

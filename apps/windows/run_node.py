@@ -5,10 +5,10 @@
     python run_node.py                                                       serve (what the Scheduled Task runs)
     python run_node.py forget                                                remove this PC's token and settings
 
-Pairing works like the phone's: open pairing in the desktop app, read the one-time code, run ``pair`` with it within
-ten minutes. The core answers with this PC's own device token, which is kept in Windows Credential Manager (through
-the ``keyring`` package, service ``com.personalagent.keys``), never in a file. ``node.json`` beside it holds only the
-core's address and this PC's name.
+Pairing works like the phone's: run ``pa pair-pc`` on the Mac that runs the core, then ``pair`` here with the one-time
+code it prints, within ten minutes. The core answers with this PC's own device token, which is kept in Windows
+Credential Manager (through the ``keyring`` package, service ``com.personalagent.keys``), never in a file.
+``node.json`` beside it holds only the core's address and this PC's name.
 
 The URL must be the core on this PC (``ws://127.0.0.1:47810``, the default) or on the home network (a private
 address). The connection is plain WebSocket, the same as the phone's, so never point it across the internet.
@@ -102,7 +102,7 @@ def load_config(path: str | None = None) -> dict:
         with open(path, encoding="utf-8") as fh:
             cfg = json.load(fh)
     except FileNotFoundError:
-        raise SystemExit("this PC is not paired yet: python run_node.py pair --code <code from the desktop app>")
+        raise SystemExit("this PC is not paired yet: python run_node.py pair --code <code from `pa pair-pc`>")
     except (OSError, ValueError) as exc:
         raise SystemExit(f"{path} cannot be read ({exc}); pair again") from exc
     url = str((cfg or {}).get("url") or "")
@@ -207,7 +207,7 @@ def serve(store) -> int:
 def main(argv=None, store=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command")
-    pair_cmd = sub.add_parser("pair", help="pair this PC with a one-time code from the desktop app")
+    pair_cmd = sub.add_parser("pair", help="pair this PC with a one-time code from `pa pair-pc`")
     pair_cmd.add_argument("--code", required=True)
     pair_cmd.add_argument("--url", default=DEFAULT_URL)
     pair_cmd.add_argument("--name", default="windows-pc")

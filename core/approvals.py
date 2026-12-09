@@ -1,11 +1,13 @@
 """The approval gate: one place where everything that leaves the machine waits for a person.
 
-Three kinds of asks arrive here and all become the same card on the desktop and the phone:
+Four kinds of asks arrive here and all become the same card on the desktop and the phone:
 
 * ``send``      our own senders (copy + open, email) through the plugin's gate client
 * ``action``    Hermes' own risky tools (terminal, computer use, browser submit), vetoed by the
                 plugin's ``pre_tool_call`` hook until a person approves this exact call
 * ``command``   stock Hermes' own dangerous-command ``approval`` request
+* ``node.<op>`` a change on a paired PC (click, type, write a file...), asked by the node hub (node_hub.py)
+                before it sends the call
 
 `ask()` returns only after a decision: "approve" or "deny". No answer before the deadline is a deny.
 Nothing is ever approved by default. Every decision is appended to ``logs/approvals.log`` in the app

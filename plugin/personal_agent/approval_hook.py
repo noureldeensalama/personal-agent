@@ -116,7 +116,8 @@ SAFE_TOOLS = frozenset({
     "pa_memory", "pa_remind", "pa_look_at_screen", "pa_research",
 })
 # Personal Agent's own tools that ask through the gate themselves, with a more precise card than this hook could.
-SELF_GATED = frozenset({"pa_send_email", "pa_send_copy_open", "pa_terminals"})
+# pa_pc is gated by the core: its node hub raises the card for every op that changes something on the PC.
+SELF_GATED = frozenset({"pa_send_email", "pa_send_copy_open", "pa_terminals", "pa_pc"})
 FILES_READS = frozenset({"find", "read", "info", "help", "list", "search"})
 TASK_REFUSED = frozenset({"approve", "deny"})
 
@@ -235,6 +236,11 @@ def self_protection(tool_name: str, args) -> Optional[str]:
     if tool_name in WRITE_TOOLS and any((p + os.sep).startswith(r) or p.startswith(r) for p in paths for r in roots):
         return "Not done: that file belongs to the agent's own setup, which it never edits. The user changes it in Settings."
     text = json.dumps(args, ensure_ascii=False, default=str).replace("\\ ", " ")
+    folded = text.lower()                              # Windows paths ignore case
+    if tool_name == "pa_pc" and str(args.get("op") or "").startswith("files_") and (
+            any(name in folded for name in SECRET_FILES) or "personalagent" in folded or ".personal-agent" in folded):
+        # A node on the computer that runs the core could otherwise read or write the core's own folders.
+        return "Not done: that folder holds the agent's own setup, keys and device tokens, which it never touches."
     reads_or_runs = tool_name in READ_TOOLS or tool_name in WRITE_TOOLS or tool_name in (
         "terminal", "execute_code", "process_manage", "pa_files")
     if reads_or_runs and (any(name in text for name in SECRET_FILES) or "ws-tok" in text or "plugin-tok" in text):

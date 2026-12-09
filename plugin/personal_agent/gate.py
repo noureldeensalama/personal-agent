@@ -9,7 +9,7 @@ Wire protocol (one WebSocket connection per question)
 URL: env `PA_CORE_URL`, else `ws://127.0.0.1:47810`. The core authenticates every connection first: it sends
 `{"role": "system", "content": "authenticate"}`, the plugin answers `{"auth": <token>, "client": "plugin"}` with
 its own token, which the core writes at start to `<app_support>/run/plugin-token` (env `PA_CORE_TOKEN` overrides;
-the core lets that token do nothing but ask), and
+the core lets that token do nothing but ask, and call a paired PC through its node hub, see pc_tool.py), and
 the core answers `{"role": "system", "content": "authed"}`. Then:
 
 Plugin -> core, one text frame:
@@ -101,15 +101,18 @@ def wait_seconds() -> float:
     return max(5.0, min(value, 3600.0))
 
 
-def _websocket_transport(frame: dict, connect_timeout: float, wait_timeout: float) -> Optional[dict]:
-    """Send the question and wait for its answer on a synchronous WebSocket. Raises on any network failure."""
+def exchange(frame: dict, connect_timeout: float, wait_timeout: float, *, answer_type: str = ANSWER,
+             max_size: int = 2 ** 20) -> Optional[dict]:
+    """One frame to the core and its answer, on its own synchronous WebSocket with the plugin's token: the first
+    frame of `answer_type` whose `id` matches `frame["id"]`, or None (no token, refused, nothing in time). Raises on
+    a network failure. The gate below and the pa_pc tool both use it."""
     from websockets.sync.client import connect   # Hermes depends on `websockets`; the sync client needs no event loop
 
     token = core_token()
     if not token:
-        return None                                  # no core running: nobody can approve
+        return None                                  # no core running: nobody can answer
     deadline = time.monotonic() + wait_timeout
-    with connect(core_url(), open_timeout=connect_timeout, max_size=2 ** 20) as socket:
+    with connect(core_url(), open_timeout=connect_timeout, max_size=max_size) as socket:
         hello = json.loads(socket.recv(timeout=connect_timeout))
         if not (isinstance(hello, dict) and hello.get("content") == "authenticate"):
             return None
@@ -130,8 +133,13 @@ def _websocket_transport(frame: dict, connect_timeout: float, wait_timeout: floa
                 reply = json.loads(raw)
             except (TypeError, ValueError):
                 continue
-            if isinstance(reply, dict) and reply.get("type") == ANSWER and reply.get("id") == frame["id"]:
+            if isinstance(reply, dict) and reply.get("type") == answer_type and reply.get("id") == frame["id"]:
                 return reply
+
+
+def _websocket_transport(frame: dict, connect_timeout: float, wait_timeout: float) -> Optional[dict]:
+    """Send the question and wait for its answer. Raises on any network failure."""
+    return exchange(frame, connect_timeout, wait_timeout)
 
 
 _transport: Transport = _websocket_transport

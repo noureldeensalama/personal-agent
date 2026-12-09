@@ -15,6 +15,7 @@ installer copies it into the Hermes home's plugins folder and enables it. The co
 | `pa_terminals` | Read the user's open terminal windows. Typing into them is approval-gated (macOS). |
 | `pa_research` | Web search plus page reading, with sources (needs the `ddgs` package). |
 | `pa_task` | Hand a long job to the core's background task runner. |
+| `pa_pc` | Use a paired Windows PC's hands through the core (experimental). The core asks before every change. |
 | `pa_send_copy_open` | Copy a draft to the clipboard and open the page where the user posts it themselves. |
 | `pa_send_email` | Send one email over the user's own SMTP account. |
 

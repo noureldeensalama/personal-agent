@@ -9,6 +9,7 @@
 #   pa wake install | start                   optional wake word: install its engine, run the listener
 #                                             (train your own model first: voice/wake/README.md)
 #   pa tailscale on | off                     let a paired phone reach the core over Tailscale when away from home
+#   pa pair-pc                                a one-time code to pair a Windows PC as a node (experimental)
 #   pa uninstall                              remove Personal Agent (keeps your Keychain items unless asked)
 set -euo pipefail
 
@@ -62,6 +63,41 @@ case "$cmd" in
               echo "Tailscale $1. Restarting the core."; "$0" restart ;;
       *) echo "usage: pa tailscale on | off" >&2; exit 2 ;;
     esac ;;
+  pair-pc)
+    need_install
+    listening || { echo "The core is not running. Start it with: pa start" >&2; exit 1; }
+    # Ask the running core (as the desktop app would, with its loopback token) to open pairing for a PC. The core
+    # then also listens on this Mac's home-network address, so the PC can reach it.
+    "$(info core_python)" - "$APP_SUPPORT/run/ws-token" "$PORT" <<'PY'
+import json, sys
+from websockets.sync.client import connect
+
+token_path, port = sys.argv[1], int(sys.argv[2])
+try:
+    with open(token_path, encoding="utf-8") as fh:
+        token = fh.read().strip()
+except OSError:
+    sys.exit("No core token found. Is the core running? Try: pa start")
+with connect(f"ws://127.0.0.1:{port}", open_timeout=5) as ws:
+    ws.recv(timeout=5)                                   # the core's "authenticate" prompt
+    ws.send(json.dumps({"auth": token, "client": "desktop"}))
+    if json.loads(ws.recv(timeout=5)).get("content") != "authed":
+        sys.exit("The core did not accept its own token. Restart it: pa restart")
+    ws.send(json.dumps({"cmd": "setup", "op": "pair", "device": "windows-pc", "id": "pair-pc"}))
+    while True:                                          # other frames (broadcasts) may come first
+        reply = json.loads(ws.recv(timeout=15))
+        if reply.get("role") == "setup" and reply.get("op") == "pair":
+            break
+if reply.get("error") or not reply.get("code"):
+    sys.exit(f"Pairing did not open: {reply.get('error') or 'no code came back'}")
+host, port, code = reply["host"], reply["port"], reply["code"]
+minutes = int(reply.get("expires_in") or 600) // 60
+print(f"Core: ws://{host}:{port}")
+print(f"Code: {code}   (works once, for {minutes} minutes)")
+print("On the Windows PC, in the node's folder (apps\\windows), run:")
+print(f"  python run_node.py pair --code {code} --url ws://{host}:{port}")
+PY
+    ;;
   computer-use)
     need_install
     [ "${1:-}" = "install" ] || { echo "usage: pa computer-use install" >&2; exit 2; }
@@ -83,5 +119,5 @@ TXT
     if [ "$yes" = "y" ] || [ "$yes" = "Y" ]; then rm -rf "$APP_SUPPORT"; fi
     echo "Removed. Your API keys are still in the Keychain under 'com.personalagent.keys'; delete them in Keychain Access if you want." ;;
   *)
-    sed -n '2,13p' "$0"; exit 2 ;;
+    sed -n '2,14p' "$0"; exit 2 ;;
 esac

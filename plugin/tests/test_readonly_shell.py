@@ -10,7 +10,7 @@ PLUGIN_BIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file
 
 @pytest.mark.parametrize("command", [
     "ls -la", "ls -la ~/Desktop && cat notes.txt | grep -c x", "cat a | grep b | head -5", "ls 2>&1 | head",
-    "ls >/dev/null 2>&1", "FOO=1 ls 2>/dev/null", "jq -r '.[] | .name' f.json", "find . -name '*.md'",
+    "ls >/dev/null 2>&1", "jq -r '.[] | .name' f.json", "find . -name '*.md'",
     "git status", "git -C /tmp/repo log --oneline -5", "git diff HEAD~1", "git remote -v", "git config --get user.name",
     "sort -rn counts.txt | uniq -c", "uniq a", "date +%s", "hostname", "wc -l < input.txt", "cd /tmp && ls",
     "/bin/ls /tmp", "defaults read com.apple.dock", "mdfind -name report", "du -sh ~/Downloads",
@@ -33,6 +33,8 @@ def test_lines_that_only_look(command):
     "open https://example.com", "ls 'unclosed", "./ls", "~/bin/ls", "$B/terms list", "env rm x",
     "terms type ttys001 hi", "terms key ttys001 enter", "today3 done 1", "pa-switch off x --why y",
     "bash -c 'ls'", "ls\nrm x", "printenv",
+    # a VAR= prefix can point a looking command at a program (GIT_EXTERNAL_DIFF, PAGER, LD_PRELOAD)
+    "FOO=1 ls 2>/dev/null", "GIT_EXTERNAL_DIFF=./x git diff",
     # options that make a looking command run a program
     "rg --pre ./script foo", "rg --pre=./script foo", "git -c core.pager=./script log", "git --config-env=a=B log",
     "git grep -O foo", "git diff --ext-diff", "sort --compress-program=./script f", "defaults export com.example out",

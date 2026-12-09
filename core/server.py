@@ -1,8 +1,9 @@
 """Personal Agent core: the one process the desktop app, the phone and the Hermes plugin talk to.
 
     desktop app ─┐                          ┌─ Hermes Agent (child, stdio JSON-RPC) ─ your model provider
-    iPhone app  ─┼─ WebSocket :47810 ── core ┤
-    plugin gate ─┘                          └─ local voice (whisper.cpp STT :47811, Kokoro/Piper TTS :47812)
+    iPhone app  ─┤                          │
+    plugin gate ─┼─ WebSocket :47810 ── core ┼─ local voice (whisper.cpp STT :47811, Kokoro/Piper TTS :47812)
+    PC node     ─┘                          └─ approval gate (approvals.py), node hub (node_hub.py)
 
 Every connection authenticates first. The core sends ``{"role":"system","content":"authenticate"}``
 and the client answers ``{"auth": <token>, "client": <kind>}``. Local clients (the desktop app, the
@@ -17,6 +18,9 @@ Frames a client may send (anything else is ignored):
 * ``{"type": "turn.submit", "turn_id", "payload": {"text"}}``  a typed message
 * ``{"type": "voice.turn", "id", "audio": <base64 wav>}``         a push-to-talk recording
 * ``{"type": "approval.ask", "id", "kind", "summary", "detail", "source"}``  the plugin's gate
+* ``{"type": "node.list", "id"}``, ``{"type": "node.call", "id", "node", "op", "args", "timeout_s"}``  the plugin's
+  pa_pc tool; answered with ``node.list.answer`` and ``node.answer`` (node_hub.py asks the gate before any change)
+* ``{"type": "node.hello", ...}``, ``{"type": "node.result", ...}``  a paired PC node (apps/windows/node.py)
 * ``{"cmd": "setup", "op": ..., ...}``                             the first-run wizard (setup_api.py)
 * ``{"cmd": "approve", "key", "choice"}``, ``{"cmd": "cancel"}``, ``{"cmd": "stop_all"}``,
   ``{"cmd": "new_session"}``, ``{"cmd": "ping"}``
@@ -51,6 +55,7 @@ import providers  # noqa: E402
 import settings  # noqa: E402
 from approvals import Gate  # noqa: E402
 from hermes_link import HermesError, HermesLink, LaunchSpec  # noqa: E402
+from node_hub import NodeHub  # noqa: E402
 
 PORT = int(os.environ.get("PA_CORE_PORT", "47810"))
 REPLY_FRAME_S = 0.1            # app_reply at most ten times a second while a reply streams
@@ -58,12 +63,14 @@ APPROVED_COMMAND_S = 120.0     # a command the person just approved through our 
 LOCAL_KINDS = {"desktop", "plugin", "wake"}       # local token, loopback only
 DEVICE_KINDS = {"phone", "node"}                   # their own device token, fixed when they paired
 # What each kind of client may send. Only a person's own screens (desktop, phone) may approve, chat or read the
-# app document; the plugin may only ask the gate; the wake daemon may only say it heard the wake word.
+# app document; the plugin may only ask the gate and call a paired node through the hub (which asks the gate before
+# any change); the wake daemon may only say it heard the wake word; a node may only say hello and answer calls.
+# The desktop's None still meets the per-frame kind checks in _dispatch (approval.ask, node.*, setup).
 ALLOWED = {
     "desktop": None,                                 # everything
     "phone": {"app_state", "app_get", "app_do", "app_seen", "app_clear", "turn.submit", "voice.turn", "approve",
               "cancel", "stop_all", "emergency_stop", "new_session", "agents", "ping"},
-    "plugin": {"approval.ask", "ping"},
+    "plugin": {"approval.ask", "node.list", "node.call", "ping"},
     "wake": {"wake.detected", "ping"},
     "node": {"node.hello", "node.result", "ping"},
 }
@@ -139,11 +146,14 @@ class LiveTurn:
 class Core:
     def __init__(self):
         self.token = local_token()
-        self.plugin_token = local_token("plugin-token")     # the plugin's own: it can only ask the gate
+        self.plugin_token = local_token("plugin-token")     # the plugin's own: the gate and the node hub only
         self.clients: dict = {}          # ws -> {"name", "kind", "token"}
         self.turn: LiveTurn | None = None
         self.approved_details: list[tuple[float, str]] = []   # tool calls the person just approved
         self.gate = Gate(log_dir(), notify=self.broadcast)
+        self.nodes = NodeHub(self.gate)                       # paired PCs; every change on one asks the gate first
+        from questions import Questions
+        self.questions = Questions(notify=self._question_changed)
         self.link = HermesLink(self.launch_spec, on_event=self.on_hermes_event, on_request=self.on_hermes_request)
         self._link_task: asyncio.Task | None = None
         self._loopback = None
@@ -216,8 +226,11 @@ class Core:
 
     async def on_hermes_request(self, method: str, params: dict) -> dict | None:
         """Stock Hermes asking the person something. Dangerous commands go through the same gate."""
+        if method == "clarify":
+            import questions as q
+            return await q.answer_clarify(self.questions, params)
         if method != "approval":
-            return None              # clarify / sudo / secret: not answerable from here in v0.1
+            return None              # sudo / secret / vault prompts are never answered from here
         command = str(params.get("command") or "")
         now = time.time()
         self.approved_details = [(t, d) for t, d in self.approved_details if now - t < APPROVED_COMMAND_S]
@@ -284,6 +297,10 @@ class Core:
         turn.text = str(text)
         await self.reply_frame(turn, final=True)
 
+    async def _question_changed(self, frame: dict) -> None:
+        app_state.touch("strip")
+        await self.broadcast(frame)
+
     async def notify(self, text: str, kind: str = "notice", emergency: bool = False) -> None:
         """A line for the person that is not a reply: a reminder, the morning brief. Every window and phone gets it."""
         await self.broadcast({"role": "notification", "content": str(text), "kind": kind, "urgent": bool(emergency),
@@ -292,6 +309,7 @@ class Core:
 
     async def cancel(self, why: str = "cancel") -> bool:
         denied = self.gate.deny_all(by=why)
+        self.questions.withdraw_all()
         stopped = await self.link.interrupt() if self.turn is not None else False
         return bool(denied or stopped)
 
@@ -305,6 +323,10 @@ class Core:
             turn_id = f"app-{uuid.uuid4().hex[:12]}"
             asyncio.ensure_future(self.run_turn(text, origin="app", ws=ws, turn_id=turn_id))
             return turn_id
+
+        async def answer_question(qid, text):
+            ok = self.questions.answer(str(qid), str(text))
+            return (True, "Answered.") if ok else (False, "That question is no longer open.")
 
         async def approve(key, choice):
             ok = self.gate.resolve(str(key), str(choice), by="app")
@@ -384,6 +406,7 @@ class Core:
             checks=checks, settings=prefs, cancel_turn=lambda *a: self.cancel("cancel"),
             stop_all=lambda *a: self.cancel("stop"),
             client_of=lambda ws: (self.clients.get(ws) or {}).get("name"), agents=_agents,
+            questions=self.questions.rows, answer_question=answer_question,
             set_voice=set_voice, set_mic_mode=set_mic_mode, set_spoken_replies=set_spoken_replies,
             voice_set=voice_set, voice_try=voice_try)
 
@@ -461,6 +484,7 @@ class Core:
             pass
         finally:
             self.clients.pop(ws, None)
+            self.nodes.drop(ws)                          # a node that left fails the calls still waiting on it
             app_state.DELTAS.drop(ws)
 
     async def dispatch(self, ws, info: dict, msg: dict) -> None:
@@ -508,6 +532,28 @@ class Core:
             reason = out.get("reason") or ("" if approved else "you said no")
             await ws.send(json.dumps({"type": "approval.answer", "id": msg.get("id"), "approved": approved,
                                       "reason": reason}))
+        elif mtype in ("node.hello", "node.result"):
+            if info["kind"] != "node":
+                return                               # only a paired node speaks for a node
+            if mtype == "node.hello":
+                self.nodes.register(ws, info["name"], msg)       # by its paired name, never the one it claims
+            else:
+                self.nodes.resolve(ws, msg)
+        elif mtype in ("node.list", "node.call"):
+            if info["kind"] != "plugin":
+                return                               # only the agent's own tool calls a node; never a screen directly
+            if mtype == "node.list":
+                await ws.send(json.dumps({"type": "node.list.answer", "id": msg.get("id"),
+                                          "nodes": self.nodes.listing()}))
+                return
+            try:
+                wait = min(max(float(msg.get("timeout_s") or 300), 5.0), 3600.0)
+            except (TypeError, ValueError):
+                wait = 300.0
+            # Only node, op and args are taken from the plugin: an approval or action_id it sends is ignored.
+            out = await self.nodes.call(str(msg.get("node") or ""), str(msg.get("op") or ""), msg.get("args"),
+                                        approval_wait_s=wait, source=str(msg.get("tool") or "pa_pc"))
+            await ws.send(json.dumps({"type": "node.answer", "id": msg.get("id"), **out}, ensure_ascii=False))
         elif cmd == "approve":
             ok = self.gate.resolve(str(msg.get("key") or msg.get("id") or ""), str(msg.get("choice") or "deny"),
                                    by=info["name"])
