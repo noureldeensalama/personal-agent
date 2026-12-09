@@ -1,14 +1,61 @@
+<div align="center">
+
+<img src="docs/images/icon.png" width="112" alt="Personal Agent icon: a glowing teal orb on midnight blue">
+
 # Personal Agent
 
-**A personal AI assistant that runs on your own computer, uses your own model key, talks with a local voice, and asks before anything leaves the machine.**
+**A personal AI assistant that lives on your own computer.**<br>
+Your model key. A local voice. And nothing leaves the machine without your OK.
 
-![The home screen: the agent's orb, the time, and one line saying what it is doing](docs/images/home.png)
+![macOS](https://img.shields.io/badge/macOS-12%2B-0B1020?style=flat-square&logo=apple&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-experimental-1A2440?style=flat-square&logo=windows&logoColor=white)
+![Version](https://img.shields.io/badge/version-0.1-2DD4BF?style=flat-square&labelColor=0B1020)
+![License](https://img.shields.io/badge/license-Apache--2.0-8B5CF6?style=flat-square&labelColor=0B1020)
+![Built on Hermes Agent](https://img.shields.io/badge/built%20on-Hermes%20Agent-E8ECF5?style=flat-square&labelColor=0B1020)
 
-| Today | Setup |
+[Features](#features) · [Quick start](#quick-start) · [Your phone](#your-phone) · [How it stays safe](#how-it-stays-safe) · [Architecture](#architecture) · [Your own agent](#writing-your-own-agent)
+
+<br>
+
+<img src="docs/images/home.png" alt="The home screen: the agent's orb, the time, and one line saying what it is doing" width="860">
+
+</div>
+
+<br>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/today.png" alt="Today: a greeting, the one thing to do next, the day, and an approval waiting in the side strip"><br>
+      <b>Today.</b> What is next, your day, your top three, and anything waiting on you.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/setup.png" alt="Setup, first step: the agent's name and its accent colour"><br>
+      <b>Six-step setup.</b> Name, colour, personality, voice, brain, permissions and your phone, in a few minutes.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/notch.png" alt="The notch: an approval card showing the exact email, with Allow once and Deny"><br>
+      <b>The notch.</b> Approve or deny from the top of the screen, seeing exactly what will be sent.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/setup-done.png" alt="Setup done: say hi, with a first thing to try"><br>
+      <b>Ready in one sitting.</b> Hold <kbd>Option</kbd>+<kbd>Space</kbd> and talk, or type.
+    </td>
+  </tr>
+</table>
+
+## At a glance
+
+| | |
 |---|---|
-| ![Today: a greeting, what is next, the day, and an approval waiting in the side strip](docs/images/today.png) | ![Setup: pick how the agent talks, with a live sample line](docs/images/setup-personality.png) |
-
-<!-- Wanted: a short GIF of holding Option+Space, asking it to tidy Downloads, and approving the move on the phone. -->
+| 🔒 **Asks first** | Anything that sends, submits, posts, pays or deletes waits for your OK, with the exact action shown, on the desktop, the notch or your phone. |
+| 🔑 **Your key, your keychain** | OpenRouter, Anthropic, OpenAI, NVIDIA's free models or local Ollama. Keys live only in the OS keychain. |
+| 🎙️ **Local voice** | Push-to-talk with whisper.cpp in and Piper out, all on your computer. No telemetry, ever. |
+| 🧩 **Agents as folders** | Drop in an `agent.yaml` and a `prompt.md`; three examples ship. |
+| 📱 **Phone and Watch** | Pair with a QR code over your home Wi-Fi, approve from your wrist. |
+| 🎨 **Yours** | Its name, its personality, its voice, and one of six accent colours. |
 
 ## Features
 
@@ -26,14 +73,15 @@
 
 What has been verified on a real machine, and what has not, is listed plainly in [docs/V0.1-CHECKLIST.md](docs/V0.1-CHECKLIST.md).
 
-![Today in each of the six accent colours](docs/images/accents.png)
+<p align="center"><img src="docs/images/accents.png" alt="Today in each of the six accent colours" width="860"></p>
 
 ## Quick start
 
 Requirements: a Mac on macOS 12 or later, [Homebrew](https://brew.sh), `uv` (`brew install uv`), and to build the desktop app Node.js (`brew install node`) and Rust ([rustup.rs](https://rustup.rs)).
 
+Clone this repository (the green **Code** button above gives the URL), then:
+
 ```bash
-git clone <this repository> personal-agent
 cd personal-agent
 ./install.sh            # installs everything into ~/.personal-agent and opens the app
 ```
@@ -95,7 +143,7 @@ flowchart LR
         V[Local voice<br/>whisper.cpp + Piper]
         K[(OS keychain)]
     end
-    M[(Your model provider<br/>OpenRouter / Anthropic / OpenAI / Ollama)]
+    M[(Your model provider<br/>OpenRouter / Anthropic / OpenAI / NVIDIA / Ollama)]
 
     D -- token over loopback --> C
     P -- device token over home Wi-Fi --> C
@@ -157,4 +205,6 @@ API. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for every dependency a
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+<p align="center"><sub>Made with care for people who want an assistant that works for them, on their own machine.</sub></p>
