@@ -575,7 +575,10 @@ async def main() -> None:
     await core.listen()
     core.start_brain()
     import chores
-    background = [asyncio.ensure_future(app_state.DELTAS.safety_loop()), asyncio.ensure_future(chores.loop(core))]
+    import stt_server
+    # The speech server loads on first use and unloads after its quiet minutes (it holds ~350 MB).
+    background = [asyncio.ensure_future(app_state.DELTAS.safety_loop()), asyncio.ensure_future(chores.loop(core)),
+                  asyncio.ensure_future(stt_server.keep_alive(log=lambda line: log.info(line)))]
     stop = asyncio.get_running_loop().create_future()
     for sig in (signal.SIGTERM, signal.SIGINT):
         with contextlib.suppress(NotImplementedError):
@@ -585,6 +588,7 @@ async def main() -> None:
         task.cancel()
     core.gate.deny_all(by="shutdown")
     await core.link.stop()
+    await asyncio.to_thread(stt_server.stop)        # never leave the speech server running without the core
     with contextlib.suppress(OSError):
         os.remove(os.path.join(run_dir(), "ws-token"))
 
