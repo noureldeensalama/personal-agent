@@ -10,9 +10,7 @@ permissions:
 jobs:
   python:
     runs-on: ${{ matrix.os }}
-    # macOS is the supported platform. The Linux leg has never run and may trip over macOS-only assumptions in
-    # a test; it reports without failing the build until it has been made to pass.
-    continue-on-error: ${{ matrix.os == 'ubuntu-latest' }}
+    # macOS is the supported platform; the Linux leg keeps the tests free of macOS-only assumptions.
     strategy:
       fail-fast: false
       matrix:
