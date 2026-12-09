@@ -265,7 +265,7 @@ def _questions():
     out = []
     for row in _hook("questions", []) or []:
         if isinstance(row, dict) and row.get("id") and row.get("text"):
-            options = [str(o) for o in row.get("options") or []] or ["Yes", "No"]
+            options = [str(o) for o in row.get("options") or []]      # none: the person answers in their own words
             out.append({"id": f"q:{row['id']}", "kind": "question", "title": _words(row["text"], 200),
                         "options": options})
     return out

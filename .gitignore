@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Node and builds
+node_modules/
+dist/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+
+# Xcode / Swift
+apps/ios/PersonalAgent.xcodeproj/
+apps/ios/AgentKit/.build/
+apps/ios/AgentKit/.swiftpm/
+DerivedData/
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# Local secrets never belong here
+.env
+.env.*
+*.p8
+*.pem

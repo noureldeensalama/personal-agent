@@ -103,10 +103,13 @@ struct AnswerFootnote: View {
     }
 }
 
-/// One of the agent's questions, answered with one of its options.
+/// One of the agent's questions, answered with one of its options or, when it offers none, in your own words.
 struct QuestionCard: View {
     let item: AppState.Strip.NeedsYou
     let store: AppStore
+    @State private var reply = ""
+
+    private var trimmed: String { reply.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -116,9 +119,18 @@ struct QuestionCard: View {
                 .foregroundStyle(Ink.text)
                 .fixedSize(horizontal: false, vertical: true)
             if item.options.isEmpty {
-                Text("Answer it in Chat.")
-                    .font(TypeScale.footnote)
-                    .foregroundStyle(Ink.dim)
+                HStack(spacing: Theme.Space.s1) {
+                    TextField("Your answer", text: $reply, axis: .vertical)
+                        .lineLimit(1...4)
+                        .textFieldStyle(.roundedBorder)
+                        .submitLabel(.send)
+                        .onSubmit(send)
+                    Button("Send", action: send)
+                        .buttonStyle(.secondaryAction)
+                        .disabled(trimmed.isEmpty)
+                }
+                .disabled(!store.caughtUp)
+                AnswerFootnote(store: store, text: "Your answer goes straight to \(store.agentName).")
             } else {
                 HStack(spacing: Theme.Space.s1) {
                     ForEach(item.options, id: \.self) { option in
@@ -133,5 +145,11 @@ struct QuestionCard: View {
         .padding(Theme.Space.s2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .raised()
+    }
+
+    private func send() {
+        guard !trimmed.isEmpty else { return }
+        store.answerQuestion(item.id, with: trimmed)
+        reply = ""
     }
 }
