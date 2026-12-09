@@ -8,6 +8,7 @@
 #   pa computer-use install                   install cua-driver for computer use (asks first)
 #   pa wake install | start                   optional wake word: install its engine, run the listener
 #                                             (train your own model first: voice/wake/README.md)
+#   pa tailscale on | off                     let a paired phone reach the core over Tailscale when away from home
 #   pa uninstall                              remove Personal Agent (keeps your Keychain items unless asked)
 set -euo pipefail
 
@@ -54,6 +55,13 @@ case "$cmd" in
       start) exec "$(info core_python)" "$(info runtime)/voice/wake/wake.py" ;;
       *) echo "usage: pa wake install | pa wake start" >&2; exit 2 ;;
     esac ;;
+  tailscale)
+    need_install
+    case "${1:-}" in
+      on|off) PA_APP_SUPPORT="$APP_SUPPORT" "$(info core_python)" -c "import sys; sys.path.insert(0, sys.argv[1]); import settings; settings.save(tailscale=sys.argv[2] == 'on')" "$(info runtime)/core" "$1"
+              echo "Tailscale $1. Restarting the core."; "$0" restart ;;
+      *) echo "usage: pa tailscale on | off" >&2; exit 2 ;;
+    esac ;;
   computer-use)
     need_install
     [ "${1:-}" = "install" ] || { echo "usage: pa computer-use install" >&2; exit 2; }
@@ -75,5 +83,5 @@ TXT
     if [ "$yes" = "y" ] || [ "$yes" = "Y" ]; then rm -rf "$APP_SUPPORT"; fi
     echo "Removed. Your API keys are still in the Keychain under 'com.personalagent.keys'; delete them in Keychain Access if you want." ;;
   *)
-    sed -n '2,12p' "$0"; exit 2 ;;
+    sed -n '2,13p' "$0"; exit 2 ;;
 esac

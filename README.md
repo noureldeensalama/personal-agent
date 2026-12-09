@@ -46,6 +46,18 @@ recommended model, so the brain step is usually one paste and one click.
 
 Other commands: `pa start`, `pa stop`, `pa status`, `pa logs`, `pa doctor`, `pa computer-use install`, `pa uninstall`.
 
+## Your phone
+
+Open the setup's last step (or Settings → Run setup again) and scan the QR code with the Personal Agent iPhone app.
+The code works once and expires after ten minutes; the phone gets its own device token, kept in its Keychain.
+Both need to be on the same Wi-Fi: the core listens on your home network only while a phone is paired, and never
+on a public address.
+
+Away from home, use [Tailscale](https://tailscale.com) (optional): install it on the computer and the phone, run
+`~/.personal-agent/bin/pa tailscale on`, and add the computer's Tailscale address in the phone app under
+Status → Pairing. `pa tailscale off` turns it off again. Building the iPhone app needs Xcode and your own Apple
+developer team; see [apps/ios/README.md](apps/ios/README.md).
+
 ## How it stays safe
 
 - **The approval gate.** Anything that sends, submits, posts, pays or deletes waits for you. The gate is enforced in three places: the senders refuse to act without an approval, a `pre_tool_call` hook vetoes the agent's own risky tools until you approve that exact call, and the agent runtime's own dangerous-command prompts are routed to the same card. No answer within five minutes counts as no. Every decision is logged on your machine.

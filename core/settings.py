@@ -22,6 +22,7 @@ DEFAULTS = {
     "provider": "",                  # openrouter | anthropic | openai | ollama
     "model": "",
     "setup_done": False,
+    "tailscale": False,              # also listen on this computer's Tailscale address (phone away from home)
     "setup_step": 1,
 }
 _LOCK = threading.Lock()

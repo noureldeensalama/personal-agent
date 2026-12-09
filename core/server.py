@@ -148,6 +148,8 @@ class Core:
         self._loopback = None
         self._lan = None
         self._lan_host = ""
+        self._ts = None
+        self._ts_host = ""
         self.started_at = time.time()
         self.pairing_open = False
         self.wire_app_state()
@@ -535,6 +537,24 @@ class Core:
         """Listen beyond loopback only once a phone is paired or pairing is open."""
         return bool(client_auth.load(client_auth.clients_path())) or self.pairing_open
 
+    async def _listen_tailscale(self, opts: dict) -> None:
+        """Optional: a phone away from home reaches the core over Tailscale (setting `tailscale`, or `pa tailscale on`).
+        Only while a phone is paired or pairing is open, and only on the Tailscale address, never 0.0.0.0."""
+        want = ""
+        if _tailscale_wanted() and self.lan_enabled():
+            os.environ["PA_CORE_TAILSCALE"] = "1"        # client_auth lets Tailscale peers in only with this on
+            want = client_auth._tailscale_ip()
+        if self._ts is not None and self._ts_host != want:
+            self._ts.close(close_connections=False)
+            self._ts, self._ts_host = None, ""
+        if want and self._ts is None:
+            try:
+                self._ts = await serve(self.handler, want, PORT, **opts)
+                self._ts_host = want
+                log.info("listening on the Tailscale address %s:%d", want, PORT)
+            except OSError as exc:
+                log.warning("could not listen on Tailscale %s:%d: %s", want, PORT, exc)
+
     async def listen(self, lan_host: str = "") -> None:
         """Loopback always (bound once); plus this computer's home-network address while a phone may connect.
         Never 0.0.0.0. Changing the LAN listener leaves every open connection alone."""
@@ -548,6 +568,7 @@ class Core:
                 want = client_auth.pair_host(lan_host or client_auth.default_host())
             except (ValueError, TypeError):
                 log.info("no home-network address to listen on")
+        await self._listen_tailscale(opts)
         if self._lan is not None and self._lan_host != want:
             self._lan.close(close_connections=False)
             self._lan, self._lan_host = None, ""
@@ -558,6 +579,10 @@ class Core:
                 log.info("listening on %s:%d for the phone", want, PORT)
             except OSError as exc:
                 log.warning("could not listen on %s:%d: %s", want, PORT, exc)
+
+
+def _tailscale_wanted() -> bool:
+    return bool(settings.load().get("tailscale")) or os.environ.get("PA_CORE_TAILSCALE") == "1"
 
 
 def setup_logging() -> None:
