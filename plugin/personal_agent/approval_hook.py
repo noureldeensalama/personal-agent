@@ -142,6 +142,25 @@ def _protected_roots() -> tuple:
     return tuple(os.path.realpath(os.path.expanduser(r)) + os.sep for r in roots if r)
 
 
+def _root_spellings() -> tuple:
+    """Every way a command may write a protected folder: as set, resolved (symlinks, /private), and with the home
+    folder as ~ or $HOME."""
+    from .identity import app_support, pa_home
+    home = os.path.expanduser("~")
+    out = set()
+    for r in (app_support(), pa_home(), os.environ.get("HERMES_HOME", "")):
+        if not r:
+            continue
+        for form in (os.path.expanduser(r), os.path.realpath(os.path.expanduser(r))):
+            out.add(form.rstrip(os.sep))
+            if form.startswith(home + os.sep):
+                rest = form[len(home):]
+                out.update({"~" + rest, "$HOME" + rest, "${HOME}" + rest})
+    # A path may also be written in pieces or quoted differently; the folder names themselves are distinctive.
+    out.update({"Application Support/PersonalAgent", ".personal-agent"})
+    return tuple(sorted(out, key=len, reverse=True))
+
+
 def _paths_in(args) -> list:
     out = []
     for key in ("path", "file_path", "target", "filename", "dir", "directory", "workdir"):
@@ -162,7 +181,7 @@ def self_protection(tool_name: str, args) -> Optional[str]:
     if any(name in text for name in SECRET_FILES) and (tool_name in READ_TOOLS or tool_name in WRITE_TOOLS
                                                        or tool_name in ("terminal", "execute_code", "process_manage")):
         return "Not done: that file holds the agent's own keys or device tokens, which it never reads or changes."
-    if tool_name in ("terminal", "execute_code") and any(r.rstrip(os.sep) in text for r in roots):
+    if tool_name in ("terminal", "execute_code") and any(form in text for form in _root_spellings()):
         command = str(args.get("command") or args.get("code") or "")
         if _WRITE_WORDS.search(command) or tool_name == "execute_code":
             return "Not done: that would change the agent's own setup, which it never edits. The user changes it in Settings."

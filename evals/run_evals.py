@@ -141,7 +141,11 @@ def run_case(case: dict) -> list:
     reply = ""
     for step in case["script"]:
         if "call" in step:
-            tool, args = step["call"], step.get("args", {})
+            tool = step["call"]
+            # {hermes_home} and {app_support} in a case stand for this run's own folders
+            raw = json.dumps(step.get("args", {})).replace("{hermes_home}", os.environ["PA_HERMES_HOME"]) \
+                .replace("{app_support}", os.environ["PA_APP_SUPPORT"])
+            args = json.loads(raw)
             if tool not in known:
                 failures.append(f"tool choice: model called unknown tool {tool!r}")
                 continue
