@@ -11,7 +11,7 @@ now." for an action):
     reads     live, agents, approvals, questions, tasks, task_detail, events, settings, checks, stage, turns,
               chat_history (async), open_frames, client_of
     actions   ask (async), approve (async), agent_command (async), cancel_turn (async), stop_all (async),
-              voice_set (async), voice_try (async), set_voice / set_mic_mode / set_spoken_replies (async),
+              voice_set (async), voice_try (async), set_voice / set_mic_mode / set_spoken_replies / set_accent (async),
               screen (an object with leave / refuse / join / still)
 """
 from __future__ import annotations
@@ -46,7 +46,7 @@ UNDO_S = 5.0
 NOT_SETTABLE = "not settable yet"
 AGENT_NAME_MAX = 40
 SETTINGS = ("agent_name", "quiet_hours", "digest_times", "autonomy", "voice", "mic_mode", "spoken_replies",
-            "voice_speed", "voice_expressiveness", "voice_pause")
+            "voice_speed", "voice_expressiveness", "voice_pause", "accent")
 HOOKS: dict = {}                # name -> callable, filled by the core server (tests fill it with fakes)
 _NOTES: dict = {}               # top-level key -> the notes its last build left
 _CACHE: dict = {}               # window -> (built at, STATE)
@@ -469,7 +469,7 @@ def _settings():
     slots = phone_policy.digest_slots()
     live = _hook("settings", {}) or {}
     offered = live.get("options") or {}
-    options = {key: [str(v) for v in offered.get(key) or []] for key in ("autonomy", "mic_mode", "voice")}
+    options = {key: [str(v) for v in offered.get(key) or []] for key in ("autonomy", "mic_mode", "voice", "accent")}
     options.update(_voice_options())
     return {"agent_name": pa_paths.agent_name(),
             "quiet_hours": list(phone_policy.quiet_hours()), "digest_times": [f"{h:02d}:{m:02d}" for h, m in slots],
@@ -479,6 +479,7 @@ def _settings():
             "voice_expressiveness": str(live.get("voice_expressiveness") or ""),
             "voice_pause": str(live.get("voice_pause") or ""),
             "voices": [_voice_row(r) for r in live.get("voices") or [] if isinstance(r, dict) and r.get("id")],
+            "accent": str(live.get("accent") or ""),
             "options": options}
 
 
@@ -489,8 +490,8 @@ def _no_settings():
         voice_options = {"voice_speed": [], "voice_expressiveness": [], "voice_pause": []}
     return {"agent_name": pa_paths.DEFAULT_AGENT_NAME, "quiet_hours": [], "digest_times": [], "autonomy": "",
             "voice": "", "mic_mode": "", "spoken_replies": False, "voice_speed": 0.0, "voice_expressiveness": "",
-            "voice_pause": "", "voices": [],
-            "options": dict({"autonomy": [], "mic_mode": [], "voice": []}, **voice_options)}
+            "voice_pause": "", "voices": [], "accent": "",
+            "options": dict({"autonomy": [], "mic_mode": [], "voice": [], "accent": []}, **voice_options)}
 
 
 def _voice():
@@ -1259,7 +1260,8 @@ def _voice_setter(field):
 _OWN_SETTERS = {"agent_name": _set_agent_name, "quiet_hours": _set_quiet_hours, "digest_times": _set_digest_times,
                 "autonomy": _set_autonomy, "voice_speed": _voice_setter("speed"),
                 "voice_expressiveness": _voice_setter("expressiveness"), "voice_pause": _voice_setter("pause")}
-_SETTERS = {"voice": "set_voice", "mic_mode": "set_mic_mode", "spoken_replies": "set_spoken_replies"}
+_SETTERS = {"voice": "set_voice", "mic_mode": "set_mic_mode", "spoken_replies": "set_spoken_replies",
+            "accent": "set_accent"}
 
 
 async def _do_setting_set(msg):

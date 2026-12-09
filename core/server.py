@@ -376,7 +376,8 @@ class Core:
             p = settings.load()
             out = {"agent_name": settings.agent_name(), "voice": p.get("voice") or "", "mic_mode": p["mic_mode"],
                    "spoken_replies": bool(p["spoken_replies"]), "provider": p["provider"], "model": p["model"],
-                   "options": {"mic_mode": ["push_to_talk", "wake_word"]}}
+                   "accent": p.get("accent") if p.get("accent") in settings.ACCENTS else "teal",
+                   "options": {"mic_mode": ["push_to_talk", "wake_word"], "accent": list(settings.ACCENTS)}}
             try:
                 import voice_settings
                 import voice_turn
@@ -403,6 +404,12 @@ class Core:
             settings.save(mic_mode=value)
             return ""
 
+        async def set_accent(value):
+            if value not in settings.ACCENTS:
+                raise ValueError("Pick one of: " + ", ".join(settings.ACCENTS) + ".")
+            settings.save(accent=value)
+            return ""
+
         async def set_spoken_replies(value):
             if not isinstance(value, bool):
                 raise ValueError("On or off.")
@@ -426,7 +433,7 @@ class Core:
             stop_all=lambda *a: self.cancel("stop"),
             client_of=lambda ws: (self.clients.get(ws) or {}).get("name"), agents=_agents,
             questions=self.questions.rows, answer_question=answer_question,
-            set_voice=set_voice, set_mic_mode=set_mic_mode, set_spoken_replies=set_spoken_replies,
+            set_voice=set_voice, set_mic_mode=set_mic_mode, set_spoken_replies=set_spoken_replies, set_accent=set_accent,
             voice_set=voice_set, voice_try=voice_try)
 
     # ---- clients ------------------------------------------------------------------------------------------------

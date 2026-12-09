@@ -3,7 +3,7 @@
 Steps, each skippable and re-runnable from Settings:
 
 1. name          {"op": "name", "name"}
-2. personality   {"op": "personality", "preset", "custom"}   (+ "preview" for the live line)
+2. personality   {"op": "personality", "preset", "custom"}   (+ "preview" for the live line); {"op": "accent", "accent"}
 3. voice         {"op": "voices"}, {"op": "voice", "voice", "mic_mode"}, {"op": "voice_sample", "voice"}
 4. brain         {"op": "providers"}, {"op": "provider_test", "provider", "key"}, {"op": "provider_save", "provider", "model"}
 5. permissions   {"op": "permissions"}, {"op": "open_settings", "pane"}
@@ -44,6 +44,8 @@ def _state() -> dict:
             "personality_custom": p["personality_custom"], "voice": p["voice"], "mic_mode": p["mic_mode"],
             "provider": p["provider"], "model": p["model"], "has_key": has_key,
             "setup_done": p["setup_done"], "setup_step": p["setup_step"],
+            "accent": p.get("accent") if p.get("accent") in settings.ACCENTS else "teal",
+            "accents": list(settings.ACCENTS),
             "presets": [{"id": k, "label": v["label"], "sample": v["sample"]} for k, v in personas.PRESETS.items()]}
 
 
@@ -146,6 +148,13 @@ async def handle(core, msg: dict) -> dict:
     if op == "voice_sample":
         import voice_turn
         return await voice_turn.sample(str(msg.get("voice") or ""))
+
+    if op == "accent":
+        accent = str(msg.get("accent") or "")
+        if accent not in settings.ACCENTS:
+            return {"error": "Pick one of the colours shown."}
+        settings.save(accent=accent)
+        return _state()
 
     if op == "providers":
         return {"providers": [{"id": p.id, "label": p.label, "needs_key": bool(p.env_var), "hint": p.key_hint,

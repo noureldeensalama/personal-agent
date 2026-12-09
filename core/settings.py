@@ -24,7 +24,9 @@ DEFAULTS = {
     "setup_done": False,
     "tailscale": False,              # also listen on this computer's Tailscale address (phone away from home)
     "setup_step": 1,
+    "accent": "teal",                # the app's accent colour, one of ACCENTS (the desktop holds the shades)
 }
+ACCENTS = ("teal", "violet", "blue", "amber", "rose", "lime")
 _LOCK = threading.Lock()
 
 

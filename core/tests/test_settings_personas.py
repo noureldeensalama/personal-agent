@@ -36,3 +36,18 @@ def test_custom_style_and_preview():
     assert "pirate" in personas.preview("custom", "Talk like a pirate.", "Juno")
     assert personas.preview("professional") == personas.PRESETS["professional"]["sample"]
     assert personas.style_for("custom", "   ") == personas.PRESETS["friendly"]["style"]
+
+
+def test_accent_defaults_to_teal_and_only_takes_a_listed_colour(tmp_path, monkeypatch):
+    monkeypatch.setenv("PA_APP_SUPPORT", str(tmp_path))
+    import settings
+    assert settings.load()["accent"] == "teal"
+    assert set(settings.ACCENTS) >= {"teal", "violet", "amber"}
+    import asyncio
+    import setup_api
+
+    class FakeCore:
+        pass
+    out = asyncio.run(setup_api.handle(FakeCore(), {"op": "accent", "accent": "violet"}))
+    assert out["accent"] == "violet" and settings.load()["accent"] == "violet"
+    assert "error" in asyncio.run(setup_api.handle(FakeCore(), {"op": "accent", "accent": "#ff0000"}))
