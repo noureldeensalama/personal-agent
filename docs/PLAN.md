@@ -176,3 +176,14 @@ Realistic target for the first day: items 1 and 2, with 3 and 4 started.
 | Stock Hermes service commands touch the machine-wide `ai.hermes.*` fleet | Never invoked; the gateway runs as a stdio child of the core only |
 | 8 GB machine shared with a live voice assistant | Builds, installs and test suites only when the keyboard is idle ≥ 5 min, under `nice -n 10`, one at a time |
 | Approval gate bypass | Gate enforced in our tools and by a `pre_tool_call` veto; evals assert a gate before every send |
+
+## How v0.1 turned out (deviations from this plan)
+
+- The launch shim and published snapshot were simplified: `install.sh` copies the code to `~/.personal-agent/app`
+  and the shim starts `core/server.py` from there; `publish_runtime.py` was removed.
+- The core runs inside Personal Agent's own Hermes venv (one venv, not two).
+- Hermes runs with the user's home as its working folder, never its own checkout.
+- The desktop app talks to the core directly over a loopback WebSocket; the old Rust-held socket and the notch
+  HUD were not carried over (the HUD was deferred, as planned).
+- 31 ported core modules are not wired into the v0.1 server; see `docs/ARCHITECTURE.md`.
+- `docs/V0.1-CHECKLIST.md` records what was verified on the build machine and what was not.

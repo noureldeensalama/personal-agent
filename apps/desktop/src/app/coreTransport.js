@@ -9,7 +9,7 @@
 // A plain browser (design work) may pass `?token=` instead.
 
 export const CORE_URL = 'ws://127.0.0.1:47810';
-const RETRY_MS = [500, 1000, 2000, 4000, 8000];
+const RETRY_MS = [500, 1000, 1500, 2000, 3000];   // a cold first start can take a while: keep trying often
 
 async function tauriInvoke(cmd, args) {
   const { invoke } = await import('@tauri-apps/api/core');

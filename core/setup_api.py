@@ -203,6 +203,11 @@ async def handle(core, msg: dict) -> dict:
 
     if op == "finish":
         settings.save(setup_done=True, setup_step=7)
+        try:
+            import doctor
+            await asyncio.to_thread(lambda: doctor.save(doctor.rows()))      # Settings shows real health at once
+        except Exception:  # noqa: BLE001 - a doctor that fails never blocks finishing setup
+            pass
         return {**_state(), "suggestion": "Open the Downloads folder and tell me the three biggest files."}
 
     return {"error": f"unknown setup step: {op}"}

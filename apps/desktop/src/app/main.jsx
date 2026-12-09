@@ -57,15 +57,23 @@ function Root() {
   const [setup, setSetup] = React.useState(false);
   const [startAt, setStartAt] = React.useState(0);
   React.useEffect(() => {
-    // Ask once at start: setupRequest waits for the socket to sign in, so this cannot miss the moment it does.
-    setupRequest('state').then(out => { if (!out.error && !out.setup_done) setSetup(true); });
+    // Ask at start, and keep asking until the core answers: on a fresh install its first start compiles Python and
+    // can take longer than one request's wait. Gives up after two minutes; Settings can always open setup.
+    let alive = true;
+    const started = Date.now();
+    const check = () => setupRequest('state').then(out => {
+      if (!alive) return;
+      if (out.error) { if (Date.now() - started < 120000) setTimeout(check, 2000); return; }
+      if (!out.setup_done) setSetup(true);
+    });
+    check();
     try {
       const forced = new URLSearchParams(window.location.search).get('setup');
       if (forced) { setStartAt(Math.max(0, Number(forced) - 1) || 0); setSetup(true); }   // ?setup=3 opens step 3
     } catch {}
     const open = () => setSetup(true);
     window.addEventListener(SETUP_OPEN, open);
-    return () => window.removeEventListener(SETUP_OPEN, open);
+    return () => { alive = false; window.removeEventListener(SETUP_OPEN, open); };
   }, []);
   return (
     <>

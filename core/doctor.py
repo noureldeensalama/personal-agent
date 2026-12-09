@@ -1,7 +1,7 @@
 """`pa doctor`: check the install and say plainly what is wrong and how to fix it.
 
-Each check returns (ok, detail, fix). Exit status is 0 when nothing failed. `--json` prints the rows for
-the app's health view. Nothing here changes anything; every fix is a command or a click for the person.
+Each check returns (ok, detail, fix). Exit status is 0 when nothing failed. `--json` prints the rows; `--save`
+also keeps them where the app's health view reads them. Nothing here changes anything; every fix is a command or a click for the person.
 """
 from __future__ import annotations
 
@@ -157,9 +157,26 @@ def rows() -> list:
     return out
 
 
+def save(result: list) -> str:
+    """Keep the result where the app's health view reads it (<app_support>/state/doctor.json). Notes count as ok."""
+    folder = os.path.join(settings.app_support(), "state")
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    path = os.path.join(folder, "doctor.json")
+    checks = [{"name": r["name"], "ok": r["ok"] is not False,
+               "detail": r["detail"] if r["ok"] is not False or not r["fix"] else f"{r['detail']} (fix: {r['fix']})"}
+              for r in result]
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump({"checks": checks}, fh, indent=1)
+    os.replace(tmp, path)
+    return path
+
+
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     result = rows()
+    if "--save" in argv:
+        save(result)
     if "--json" in argv:
         print(json.dumps(result, indent=2))
     else:
