@@ -1,7 +1,8 @@
 # Third-party notices
 
 Personal Agent is licensed under Apache-2.0 (see `LICENSE`). It builds on the open-source projects
-below. Nothing in this table is vendored into the repository unless the "How it is used" column says
+below. Licenses were checked against each project's own metadata (PyPI, the repository's license file, the
+voice model cards) when v0.1 was prepared. Nothing in this table is vendored into the repository unless the "How it is used" column says
 so: most pieces are installed by `install.sh` or downloaded on demand into your own machine.
 
 | Project | License | How it is used |
@@ -10,7 +11,7 @@ so: most pieces are installed by `install.sh` or downloaded on demand into your 
 | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | MIT | Local speech to text (`whisper-server`). Installed with Homebrew by `pa voice install`. |
 | Whisper model weights (OpenAI), ggml conversions | MIT | Downloaded on demand into `~/Library/Application Support/PersonalAgent/voices/whisper`. |
 | [Piper](https://github.com/OHF-Voice/piper1-gpl) (`piper-tts`) | GPL-3.0-or-later (current releases; older releases were MIT) | Local text to speech. Installed on demand into your Hermes environment by `pa voice install`; never bundled or linked into this repository's code, which calls it as an optional runtime dependency. |
-| Piper voices ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)) | Per voice: see each voice's `MODEL_CARD` | Downloaded on demand. The default voice, `en_US-libritts_r-medium`, is trained on LibriTTS-R (CC BY 4.0). Other voices carry their own dataset licenses, some for non-commercial use only: check the model card before you use a voice commercially. No voice is redistributed by this project. |
+| Piper voices ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)) | Per voice: see each voice's `MODEL_CARD` | Downloaded on demand. The default voice, `en_US-libritts_r-medium`, is trained on LibriTTS-R (CC BY 4.0) and, per its model card, fine-tuned from the `lessac` voice, whose Blizzard 2013 dataset has its own license terms. Other voices carry their own dataset licenses, some for non-commercial use only: read each voice's model card before commercial use. No voice is redistributed by this project. |
 | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and the `kokoro` package | Apache-2.0 | Optional higher-quality local voice. Not installed by default. It pulls in PyTorch (BSD-3-Clause) and uses espeak-ng (GPL-3.0) as an external program. |
 | [Tauri](https://tauri.app) and its plugins | MIT or Apache-2.0 | The desktop app shell. Installed by Cargo when the app is built. |
 | [React](https://react.dev) | MIT | Desktop app UI. Installed by npm. |
