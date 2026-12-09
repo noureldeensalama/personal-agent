@@ -4,8 +4,9 @@ Kept as a script so it can be unit tested: the security-relevant property is tha
 ``WorkingDirectory`` point at the launch shim and the app support folder, never at a checkout on an external volume,
 because launchd cannot exec from /Volumes.
 
-No RunAtLoad and no KeepAlive: nothing of Personal Agent runs while its app is closed. The desktop app starts the job
-with `launchctl kickstart` and stops it when it quits; launchd only keeps it loaded.
+No RunAtLoad and no KeepAlive: nothing starts at login. The desktop app starts the job with `launchctl kickstart`
+when it cannot reach the core; quitting the app leaves the core running so a paired phone can still reach it, and
+`pa stop` stops it. launchd only keeps the job loaded.
 """
 
 import os

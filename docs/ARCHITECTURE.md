@@ -110,8 +110,8 @@ sends them back as `voice_audio`. Models and voices are downloaded on demand by 
 
 The plugin keeps memory as plain Markdown files under app support, with a guard that refuses to store
 anything that looks like a secret. Reminders, the daily top three, wins, ideas, sleep and mood notes
-are small JSON stores, each with a switch in Settings. The core's routines module runs the morning
-brief and evening wrap when they are switched on.
+are small JSON stores, each with a switch in Settings. The core's heartbeat (`chores.py`) sends due reminders
+and, once setup is done, the morning brief. The evening wrap and weekly review are ported but not wired yet.
 
 ## Agent packs
 
@@ -131,3 +131,21 @@ description. The gate is global; a pack can ask for more approvals (`approval: a
 | State, logs, memory, voices | `~/Library/Application Support/PersonalAgent/` |
 | Keychain service | `com.personalagent.keys` |
 | Bundle ids | `com.personalagent.desktop`, `com.personalagent.app` |
+
+## Ported but not wired in v0.1
+
+These core modules came across from the original assistant, were cleaned, and pass their own tests, but the v0.1
+server does not call them yet. They are the starting point for v0.2, not features of v0.1:
+
+| Area | Modules |
+|---|---|
+| Process supervision and health | `supervisor`, `lifetime`, `probes`, `perfmon`, `portguard`, `procinfo`, `preflight`, `tidy`, `updates`, `sidecar_boot`, `idle_compact`, `awake` |
+| Turn history and the live stage | `turn_store`, `turn_watch`, `views`, `home`, `activity`, `agent_board` |
+| Voice extras | `kokoro_voice` (the optional higher-quality voice), `acks` (spoken "On it."), `hearing`, `breaks` |
+| Phone extras | `live_activity` (Lock Screen activity), `net_listen` |
+| Computer use fast path and safety policy | `cua` (direct clicks via cua-driver), `screen_view`, `perception`, `action_policy`, `pending_asks` |
+| Routines | `daily` (the plugin runs the nightly memory pass instead), `system` |
+
+What v0.1 does run: `server`, `hermes_link`, `approvals`, `app_state`, `setup_api`, `pairing`, `client_auth`,
+`voice_turn`, `stt_server`, `voice_settings`, `voice_audition`, `chores` (reminders, morning brief), `agents`,
+`keys`, `providers`, `settings`, `personas`, `doctor`, the launch renderers, and their helpers.

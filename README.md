@@ -9,7 +9,7 @@
 ## Features
 
 - **Desktop app** (macOS; Windows experimental): chat, a calm animated orb that shows when it is listening, thinking or speaking, today's plan, life notes and memory, all in one window.
-- **Talk to it.** Hold <kbd>Option</kbd>+<kbd>Space</kbd>, speak, let go. Speech is transcribed and spoken on this computer (whisper.cpp in, Piper or Kokoro out). An optional wake word you train yourself.
+- **Talk to it.** Hold <kbd>Option</kbd>+<kbd>Space</kbd>, speak, let go. Speech is transcribed and spoken on this computer (whisper.cpp in, Piper out; the higher-quality Kokoro voice is planned). An optional wake word you train yourself.
 - **It does things.** Files, apps, the terminal, the web, and computer use (it can see a window and click and type), always asking before anything it cannot take back.
 - **An approval gate for everything that leaves.** Email, a message, a form submission, a post: each one waits for your OK on the desktop or your phone, with exactly what will be sent.
 - **Two safe ways to send** in v0.1: copy the text and open the page so you post it yourself, or email through your own SMTP account.
@@ -64,7 +64,7 @@ flowchart LR
         G{{Approval gate}}
         H[Hermes Agent<br/>stdio JSON-RPC child]
         PL[Personal Agent plugin<br/>tools, memory, senders, veto]
-        V[Local voice<br/>whisper.cpp + Piper/Kokoro]
+        V[Local voice<br/>whisper.cpp + Piper]
         K[(OS keychain)]
     end
     M[(Your model provider<br/>OpenRouter / Anthropic / OpenAI / Ollama)]
