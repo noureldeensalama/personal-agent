@@ -121,6 +121,18 @@ FILES_READS = frozenset({"find", "read", "info", "help", "list", "search"})
 TASK_REFUSED = frozenset({"approve", "deny"})
 
 
+def _is_registered(tool_name: str) -> bool:
+    """Is this a tool Hermes actually has? Outside Hermes (tests, evals) every name counts as real, so it asks."""
+    try:
+        from tools.registry import registry
+    except Exception:  # noqa: BLE001 - not running inside Hermes
+        return True
+    try:
+        return registry.get_entry(tool_name) is not None
+    except Exception:  # noqa: BLE001 - when in doubt, ask
+        return True
+
+
 def _files_changes(args) -> bool:
     command = str((args or {}).get("command") or "").strip()
     verb = command.split(None, 1)[0].lower() if command else ""
@@ -140,6 +152,8 @@ def needs_approval(tool_name: str, args) -> Optional[tuple]:
             return None if str((args or {}).get("action") or "") not in TASK_REFUSED else ("tool.task", "answer for you")
         if tool_name in ("write_file", "patch"):
             return ("tool.files", "write to a file")
+        if not _is_registered(tool_name):
+            return None          # a tool the model made up: Hermes refuses it itself, no card for the person
         return ("tool.other", f"use the {tool_name.replace('_', ' ')} tool")
     kind, what, check = entry
     if not check(args if isinstance(args, dict) else {}):

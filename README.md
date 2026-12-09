@@ -41,6 +41,10 @@ Local voice is a separate download (about 400 MB). Click **Install voice** in th
 ~/.personal-agent/bin/pa voice install
 ```
 
+Local models through Ollama work too. Hermes needs a 64k context window, which setup asks Ollama for; on a laptop,
+start Ollama with `OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0` to halve the memory that window takes, and
+expect a small model (1–3B) to need 2–4 GB free.
+
 Setup tests your key the moment you paste it (a free, read-only call to the provider) and picks a
 recommended model, so the brain step is usually one paste and one click.
 

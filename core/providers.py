@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 TIMEOUT_S = 15
 OLLAMA_CONTEXT = 65536      # what Hermes is told (its minimum is 64k)
-OLLAMA_NUM_CTX = 16384      # what Ollama actually allocates
+OLLAMA_NUM_CTX = 65536      # what Ollama allocates: Hermes checks the live window too, so it must be the full 64k
 
 
 @dataclass(frozen=True)
@@ -121,9 +121,9 @@ def hermes_model_config(provider_id: str, model: str) -> dict:
     if p.base_url:
         block["base_url"] = p.base_url
     if p.id == "ollama":
-        # Hermes needs a model that declares at least 64k of context, and Ollama reports most local models' default
-        # (often 32k). Declare 64k so Hermes accepts the model, and ask Ollama for a 16k window: a full 64k cache
-        # would not fit next to everything else on a laptop. Long conversations get compressed sooner, that is all.
+        # Hermes needs at least 64k of context, both declared and in the window Ollama really loads (it checks both),
+        # and Ollama's default for most local models is lower. A 64k window costs memory: about 2 GB of cache for a
+        # 1.5B model, halved if Ollama runs with OLLAMA_KV_CACHE_TYPE=q8_0 and OLLAMA_FLASH_ATTENTION=1.
         block["context_length"] = OLLAMA_CONTEXT
         block["ollama_num_ctx"] = OLLAMA_NUM_CTX
     return block
