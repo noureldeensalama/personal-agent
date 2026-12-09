@@ -106,6 +106,7 @@ def test_the_shim_is_valid_zsh(tmp_path):
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.skipif(not os.path.exists("/bin/zsh"), reason="the launch shim is a macOS zsh script")
 def test_the_shim_fails_fast_when_the_copy_is_missing(tmp_path):
     destination = tmp_path / "pa-launch.sh"
     shim_renderer.render(str(destination), str(tmp_path / "nothing-here"), "/x/venv/bin/python", str(tmp_path))
