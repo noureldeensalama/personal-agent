@@ -1,7 +1,7 @@
 // Settings: the agent's name and model, its voice, quiet hours, the health
 // checks, and what it fixed by itself. A setting the core cannot change yet is
 // shown as it stands with one line saying how to change it.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppState, useStore } from '../store.js';
 import { useAct, useAssistantName } from '../hooks.js';
 import { Btn, Chip, Empty, Note, Section, View } from '../ui.jsx';
@@ -12,6 +12,7 @@ import { EXPRESSION, PAUSE, canTune, liveProfile, profileText, snapSpeed, speedR
 import { SpeakerIcon } from '../../icons.jsx';
 import { homeItems, homeStore, setHomeShow } from '../stage/home.js';
 import { DEFAULT_NAME } from '../assistant.js';
+import { socket } from '../socket.js';
 
 const LABELS = {
   autonomy: { full: 'Full: acts, then tells you', safe: 'Safe: asks before anything risky', off: 'Off: only answers' },
@@ -47,6 +48,54 @@ function Choice({ id, label, hint, value, options }) {
         {all.map(v => <option key={v} value={v}>{nice(id, v)}</option>)}
       </select>
     </Control>
+  );
+}
+
+// Agent packs (agents/<name>/agent.yaml + prompt.md): listed by the core, each switched on or off here. Switching one
+// on gives the model its instructions as a skill; the approval gate applies to every one of them all the same.
+function Agents() {
+  const [list, setList] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const off = socket.listen(frame => {
+      if (frame?.role !== 'agents') return;
+      if (Array.isArray(frame.agents)) setList(frame.agents);
+      setError(frame.error || '');
+      setBusy('');
+    });
+    const ask = () => { if (!socket.send({ cmd: 'agents' })) setTimeout(ask, 500); };
+    ask();
+    return off;
+  }, []);
+  if (list === null) return <Empty>Loading agents…</Empty>;
+  if (list.length === 0) return <Empty>No agents installed. Drop a folder with agent.yaml and prompt.md into the agents folder, then reopen Settings.</Empty>;
+  const flip = (agent, on) => {
+    setBusy(agent.name);
+    if (!socket.send({ cmd: 'agent_toggle', name: agent.name, on })) { setBusy(''); setError('Not connected to the agent right now.'); }
+  };
+  return (
+    <>
+      <ul className="agents-list">
+        {list.map(a => (
+          <li key={a.name} className="agents-row">
+            <div className="agents-words">
+              <span className="agents-title">{a.title || a.name}</span>
+              <span className="agents-desc">{a.error ? `Can't load: ${a.error}` : a.description}</span>
+              {!a.error && <span className="agents-meta">{a.approval === 'always' ? 'Asks before every action' : 'Asks before anything risky'}{a.origin === 'user' ? ' · yours' : ''}</span>}
+            </div>
+            <div className="seg" role="radiogroup" aria-label={`${a.title || a.name}`}>
+              {[[true, 'On'], [false, 'Off']].map(([v, text]) => (
+                <button key={text} type="button" role="radio" aria-checked={!!a.on === v} disabled={!!a.error || busy === a.name}
+                  className={`seg-btn${!!a.on === v ? ' seg-on' : ''}`} onClick={() => !!a.on !== v && flip(a, v)}>{text}</button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {error ? <p className="line-bad agents-error" role="alert">{error}</p> : null}
+      <p className="set-hint">Add your own: a folder with <code>agent.yaml</code> and <code>prompt.md</code> in <code>~/Library/Application Support/PersonalAgent/agents</code>.</p>
+    </>
   );
 }
 
@@ -379,8 +428,8 @@ export function SettingsContent() {
             <HomeScreen />
           </Section>
 
-          <Section title={`Set by telling ${name}`} labelId="set-fixed" aside="read-only here">
-            <Fixed label="Autonomy" value={nice('autonomy', s.autonomy || 'not set')} how={`How much ${name} does before asking. Changing it needs your word, not a click.`} say="set your autonomy to " />
+          <Section title="Agents" labelId="set-agents" aside="from the next conversation">
+            <Agents />
           </Section>
         </div>
 

@@ -860,3 +860,12 @@
 }
 /* These blocks set their own spacing; the browser's paragraph and heading margins do not apply. */
 :where(.hello, .next, .need) :where(h1, h2, p) { margin: 0; }
+
+/* Settings: agent packs */
+.agents-list { display: grid; gap: 2px; }
+.agents-row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--hairline); }
+.agents-words { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.agents-title { font-weight: 600; color: var(--text); }
+.agents-desc { color: var(--text-dim); font-size: var(--t-1); }
+.agents-meta { color: var(--text-faint); font-size: var(--t-1); }
+.agents-error { margin: var(--s-2) 0 0; font-size: var(--t-1); }

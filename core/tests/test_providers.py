@@ -61,4 +61,6 @@ def test_config_and_env_never_mix():
     assert "sk" not in json.dumps(block)
     assert providers.child_env("openai", "sk-1") == {"OPENAI_API_KEY": "sk-1"}
     assert providers.child_env("ollama", "") == {}
-    assert providers.hermes_model_config("ollama", "")["base_url"].startswith("http://127.0.0.1:11434")
+    ollama = providers.hermes_model_config("ollama", "")
+    assert ollama["base_url"].startswith("http://127.0.0.1:11434")
+    assert ollama["context_length"] >= 64000 and ollama["ollama_num_ctx"] <= ollama["context_length"]

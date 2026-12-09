@@ -40,6 +40,11 @@ const PRESETS = [
   { id: 'calm', label: 'Calm', sample: "That's taken care of. The three invoices are in Finance, each named by its date." },
 ];
 let voiceReady = false;
+const AGENTS = [
+  { name: 'desk-assistant', title: 'Desk assistant', description: 'Does hands-on tasks on your computer, like renaming files or filling a form, and asks before anything is submitted.', approval: 'risky', origin: 'builtin', on: false },
+  { name: 'inbox-helper', title: 'Inbox helper', description: 'Drafts email replies in your voice and sends them only after you approve each one.', approval: 'always', origin: 'builtin', on: true },
+  { name: 'researcher', title: 'Researcher', description: 'Researches a question on the web and answers with sources you can check.', approval: 'risky', origin: 'builtin', on: false },
+];
 function setupAnswer(f, emitLater) {
   const base = { agent_name: 'Personal Agent', personality: 'friendly', personality_custom: '', voice: '',
     mic_mode: 'push_to_talk', provider: '', model: '', has_key: false, setup_done: false, setup_step: 1, presets: PRESETS };
@@ -233,7 +238,13 @@ export async function fixtureTransport(name = '1') {
     },
     send(f) {
       if (name === 'offline') return false;
-      if (f.cmd === 'setup') later(() => emit({ role: 'setup', op: f.op, id: f.id, ...setupAnswer(f, (frame, ms, then) => setTimeout(() => { then?.(); emit(frame); }, ms)) }));
+      if (f.cmd === 'agents') later(() => emit({ role: 'agents', agents: AGENTS }));
+      else if (f.cmd === 'agent_toggle') later(() => {
+        const a = AGENTS.find(x => x.name === f.name);
+        if (a) a.on = !!f.on;
+        emit({ role: 'agents', agents: AGENTS, changed: a ? { name: a.name, on: a.on } : null });
+      });
+      else if (f.cmd === 'setup') later(() => emit({ role: 'setup', op: f.op, id: f.id, ...setupAnswer(f, (frame, ms, then) => setTimeout(() => { then?.(); emit(frame); }, ms)) }));
       else if (f.cmd === 'app_state') later(() => emit({ role: 'app_state', data: state }));
       else if (f.cmd === 'app_get') {
         later(() => {
