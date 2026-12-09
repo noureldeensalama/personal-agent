@@ -2,9 +2,13 @@
 
 **A personal AI assistant that runs on your own computer, uses your own model key, talks with a local voice, and asks before anything leaves the machine.**
 
-![Personal Agent: screenshot coming soon](assets/icon/icon-1024.png)
+![The home screen: the agent's orb, the time, and one line saying what it is doing](docs/images/home.png)
 
-<!-- Replace with a GIF of: hold Option+Space, ask it to tidy Downloads, approve the move on the phone. -->
+| Today | Setup |
+|---|---|
+| ![Today: a greeting, what is next, the day, and an approval waiting in the side strip](docs/images/today.png) | ![Setup: pick how the agent talks, with a live sample line](docs/images/setup-personality.png) |
+
+<!-- Wanted: a short GIF of holding Option+Space, asking it to tidy Downloads, and approving the move on the phone. -->
 
 ## Features
 
