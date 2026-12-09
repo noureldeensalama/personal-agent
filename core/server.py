@@ -143,6 +143,22 @@ class LiveTurn:
         self.last_frame = 0.0
 
 
+def _same_computer_action(params: dict, detail: str) -> bool:
+    """Hermes asks again before some computer_use actions ("Allow computer_use to perform `focus_app`?"). The
+    same action approved a moment ago through the plugin's card (detail "Tool: computer_use\n{...}") counts once."""
+    if not detail.startswith("Tool: computer_use\n"):
+        return False
+    text = " ".join(str(params.get(k) or "") for k in ("description", "command"))
+    if "computer_use" not in text:
+        return False
+    m = re.search(r"perform `([a-z_]+)`", text)
+    try:
+        args = json.loads(detail.split("\n", 1)[1])
+    except (ValueError, IndexError):
+        return False
+    return bool(m) and isinstance(args, dict) and args.get("action") == m.group(1)
+
+
 class Core:
     def __init__(self):
         self.token = local_token()
@@ -238,6 +254,9 @@ class Core:
             shown = detail.split("\n", 1)[1] if detail.startswith("Tool: ") and "\n" in detail else detail
             if command and command.strip() and command.strip() == shown.strip():
                 del self.approved_details[index]     # the person approved this exact call a moment ago
+                return {"choice": "once"}
+            if _same_computer_action(params, detail):
+                del self.approved_details[index]     # Hermes' own second ask for the computer action just approved
                 return {"choice": "once"}
         out = await self.gate.ask("command", params.get("description") or "Run a command that changes things",
                                   command, source=str(params.get("tool_name") or "terminal"))

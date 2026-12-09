@@ -139,7 +139,9 @@ launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$LAUNCH_AGENTS/$LABEL.plist"
 
 # ---- 4. optional local voice ----------------------------------------------------------------------------------------
-if [ "$WITH_VOICE" = 1 ]; then
+# A reinstall rebuilds Hermes' venv, which drops the voice packages; voices already downloaded are kept, so put the
+# packages back (this only downloads what is missing) rather than leave a voice that looks installed but cannot speak.
+if [ "$WITH_VOICE" = 1 ] || ls "$APP_SUPPORT/voices/piper/"*.onnx >/dev/null 2>&1; then
   "$PA_HOME/bin/pa" voice install
 else
   say "Voice: push-to-talk needs the local voice pack. Install it any time with: ~/.personal-agent/bin/pa voice install"

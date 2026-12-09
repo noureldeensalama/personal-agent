@@ -9,6 +9,7 @@ const PROVIDER_HELP = {
   openrouter: 'One key, many models. Get one at openrouter.ai/keys.',
   anthropic: 'Claude models, direct. Get a key at console.anthropic.com.',
   openai: 'GPT models, direct. Get a key at platform.openai.com/api-keys.',
+  nvidia: 'Free hosted models with a free account key (rate-limited). Get one at build.nvidia.com.',
   ollama: 'Models running on this computer. Install Ollama and pull a model first.',
 };
 

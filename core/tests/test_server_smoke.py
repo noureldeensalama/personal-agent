@@ -242,3 +242,14 @@ def test_pairing_closes_itself_when_the_code_expires(monkeypatch):
         return core
     core = asyncio.run(go())
     assert core.pairing_open is False and core.listened == 1
+
+
+def test_hermes_second_ask_for_a_just_approved_computer_action_counts_once_and_only_for_that_action():
+    import server
+    approved = 'Tool: computer_use\n{\n "action": "focus_app",\n "app": "Calculator"\n}'
+    ask = {"description": "Allow computer_use to perform `focus_app`?", "command": "computer_use: focus 'Calculator'"}
+    assert server._same_computer_action(ask, approved)
+    other = {"description": "Allow computer_use to perform `type_text`?", "command": "computer_use: type"}
+    assert not server._same_computer_action(other, approved)
+    assert not server._same_computer_action(ask, "Tool: terminal\nopen -a Calculator")
+    assert not server._same_computer_action({"command": "rm -rf x"}, approved)

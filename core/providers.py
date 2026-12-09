@@ -41,6 +41,10 @@ PROVIDERS = {
     # "openai" alone is an alias for OpenRouter inside Hermes; the direct OpenAI API is "openai-api".
     "openai": Provider("openai", "OpenAI", "openai-api", "OPENAI_API_KEY",
                        "https://api.openai.com/v1/models", key_hint="sk-…", default_model="gpt-4.1"),
+    # NVIDIA's API catalog: free hosted models (a free account key, rate-limited), OpenAI-compatible.
+    "nvidia": Provider("nvidia", "NVIDIA (free models)", "custom", "PA_NVIDIA_API_KEY",
+                       "https://integrate.api.nvidia.com/v1/models", base_url="https://integrate.api.nvidia.com/v1",
+                       key_hint="nvapi-…", default_model="nvidia/nemotron-3.5-lightning-30b-a3b"),
     "ollama": Provider("ollama", "Ollama (local)", "custom", "", "http://127.0.0.1:11434/api/tags",
                        base_url="http://127.0.0.1:11434/v1", default_model="llama3.1"),
 }
@@ -120,6 +124,8 @@ def hermes_model_config(provider_id: str, model: str) -> dict:
     block = {"provider": p.hermes_provider, "default": model or p.default_model}
     if p.base_url:
         block["base_url"] = p.base_url
+    if p.hermes_provider == "custom" and p.env_var:
+        block["key_env"] = p.env_var        # Hermes reads a custom endpoint's key from this variable, never the file
     if p.id == "ollama":
         # Hermes needs at least 64k of context, both declared and in the window Ollama really loads (it checks both),
         # and Ollama's default for most local models is lower. A 64k window costs memory: about 2 GB of cache for a

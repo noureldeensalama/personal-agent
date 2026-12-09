@@ -64,3 +64,11 @@ def test_config_and_env_never_mix():
     ollama = providers.hermes_model_config("ollama", "")
     assert ollama["base_url"].startswith("http://127.0.0.1:11434")
     assert ollama["context_length"] >= 64000 and ollama["ollama_num_ctx"] <= ollama["context_length"]
+
+
+def test_nvidia_free_models_go_through_hermes_custom_endpoint_with_the_key_by_name():
+    block = providers.hermes_model_config("nvidia", "")
+    assert block == {"provider": "custom", "default": "nvidia/nemotron-3.5-lightning-30b-a3b",
+                     "base_url": "https://integrate.api.nvidia.com/v1", "key_env": "PA_NVIDIA_API_KEY"}
+    assert providers.child_env("nvidia", "k") == {"PA_NVIDIA_API_KEY": "k"}
+    assert "key_env" not in providers.hermes_model_config("ollama", "m")

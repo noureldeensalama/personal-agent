@@ -16,7 +16,7 @@ import sys
 import stt_server
 import voice_settings
 
-PIPER_PACKAGES = ("piper-tts>=1.2", "huggingface_hub>=0.24")
+PIPER_PACKAGES = ("piper-tts>=1.2,<2", "huggingface_hub>=0.24")
 # The app starts the core from launchd, whose PATH has no Homebrew or user tools: look where they usually are.
 _EXTRA_PATHS = ("/opt/homebrew/bin", "/usr/local/bin", os.path.expanduser("~/.local/bin"), os.path.expanduser("~/.cargo/bin"))
 
