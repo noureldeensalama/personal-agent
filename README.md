@@ -13,15 +13,17 @@
 ## Features
 
 - **Desktop app** (macOS; Windows experimental): chat, a calm animated orb that shows when it is listening, thinking or speaking, today's plan, life notes and memory, all in one window.
-- **Talk to it.** Hold <kbd>Option</kbd>+<kbd>Space</kbd>, speak, let go. Speech is transcribed and spoken on this computer (whisper.cpp in, Piper out; the higher-quality Kokoro voice is planned). An optional wake word you train yourself.
-- **It does things.** Files, apps, the terminal, the web, and computer use (it can see a window and click and type), always asking before anything it cannot take back.
+- **Talk to it.** Hold <kbd>Option</kbd>+<kbd>Space</kbd>, speak, let go. Speech is transcribed and spoken on this computer (whisper.cpp in, Piper out; the higher-quality Kokoro voice is planned). An optional wake word you train yourself (experimental).
+- **It does things.** Files, apps, the terminal and the web, always asking before anything it cannot take back. Computer use (seeing a window, clicking and typing) is opt-in with `pa computer-use install` and experimental.
 - **An approval gate for everything that leaves.** Email, a message, a form submission, a post: each one waits for your OK on the desktop or your phone, with exactly what will be sent.
 - **Two safe ways to send** in v0.1: copy the text and open the page so you post it yourself, or email through your own SMTP account.
 - **It remembers** what you tell it to remember, keeps reminders and a daily top three, and notes wins and ideas.
-- **iPhone and Apple Watch app** paired with a QR code over your home Wi-Fi: chat, see what it is doing, approve or deny.
+- **iPhone and Apple Watch app** paired with a QR code over your home Wi-Fi: chat, see what it is doing, approve or deny. You build it in Xcode with your own Apple developer team; it has not been tested on a device yet.
 - **Plug-and-play agents.** Drop a folder with `agent.yaml` and `prompt.md` into `agents/`; three examples ship: a researcher, an inbox helper, a desk assistant.
 - **Bring your own key**: OpenRouter, Anthropic, OpenAI, or a local model with Ollama.
 - **Your agent, your name.** A first-run wizard sets its name, personality and voice.
+
+What has been verified on a real machine, and what has not, is listed plainly in [docs/V0.1-CHECKLIST.md](docs/V0.1-CHECKLIST.md).
 
 ## Quick start
 
@@ -140,7 +142,7 @@ training scripts: record a few dozen samples of your phrase, train a small model
 
 ## Project status
 
-Personal project, **v0.1**. It works on the author's Mac; expect rough edges. Windows support is experimental.
+Personal project, **v0.1**. It installs and runs on the author's Mac; expect rough edges. Windows support is experimental.
 See [docs/V0.1-CHECKLIST.md](docs/V0.1-CHECKLIST.md) for what was tested and what was not.
 
 ## Built on Hermes Agent
